@@ -1,0 +1,22 @@
+
+@font-face {
+   font-family: 'PixelZone';
+   src: url('../src/assets/fonts/Pixelzone.ttf') format('truetype');
+}
+
+*
+{
+   padding: 0;
+   margin: 0;
+   box-sizing: border-box;
+   image-rendering: pixelated;
+}
+body
+{
+   display: flex;
+   justify-content: center;
+   align-items: center;
+   flex-direction: column;
+   min-height: 100vh;
+   background-color: #9c8e74;
+}
