@@ -1,6 +1,10 @@
 
 import { AudioManager } from "../managers/AudioManager";
 
+    // =====================
+    // === CUSTOM BUTTON ===
+    // =====================
+
 export default class CustomButton extends Phaser.GameObjects.Container
 {
     private bg: Phaser.GameObjects.Graphics;
@@ -38,42 +42,45 @@ export default class CustomButton extends Phaser.GameObjects.Container
         this.buttonWidth = width;
         this.buttonHeight = height;
         
-        // Desert ancient colors - sandy, dusty tones
-        this.baseColor = options.bgColor ?? 0xC19A6B; // Desert sand
-        this.hoverColor = 0xD4A574; // Lighter sand on hover
+        //INFO: Desert ancient colors - sandy, dusty tones
+        this.baseColor = options.bgColor ?? 0xC19A6B; //NOTE: Desert sand
+        this.hoverColor = 0xD4A574; //NOTE: Lighter sand on hover
         
-        const textColor = options.textColor ?? "#4A3A28"; // Dark desert brown
+        const textColor = options.textColor ?? "#4A3A28"; //NOTE: Dark desert brown
         const fontSize = options.fontSize ?? "18px";
         const onClick = options.onClick ?? (() => {});
         const onPointerOver = options.onPointerOver ?? (() => {});
         const onPointerOut = options.onPointerOut ?? (() => {});
 
-        // Background with desert ancient style
+        //INFO: Background with desert ancient style
         this.bg = scene.add.graphics();
         this.drawButton(this.baseColor, false);
         this.add(this.bg);
 
-        // Text label with desert style
-        if (text) {
-            this.label = scene.add.text(0, 0, text, {
+        //INFO: Text label with desert style
+        if (text) 
+        {
+            this.label = scene.add.text(0, 0, text, 
+            {
                 fontSize: fontSize,
                 color: textColor,
                 fontFamily: 'Arial',
                 fontStyle: 'bold',
-                stroke: '#E8D4A0',  // Papyrus outline
+                stroke: '#E8D4A0',  //NOTE: Papyrus outline
                 strokeThickness: 3
             });
             this.label.setOrigin(0.5);
             this.add(this.label);
         }
 
-        // Icon
+        //INFO: Icon
         if (options.iconKey) 
         {
             this.icon = scene.add.image(0, 0, options.iconKey);
             const size = options.iconSize ?? 24;
             this.icon.setDisplaySize(size, size);
-            if (options.iconRotation) {
+            if (options.iconRotation) 
+            {
                 this.icon.setRotation(options.iconRotation);
             }
             this.add(this.icon);
@@ -82,13 +89,14 @@ export default class CustomButton extends Phaser.GameObjects.Container
 
         this.setSize(width, height);
         this.setInteractive({ useHandCursor: true })
-            .on("pointerdown", () => {
-                // Play click sound
+            .on("pointerdown", () => 
+            {
+                //INFO: Play click sound
                 this.audioManager.playButtonClick();
                 
-                // Press down effect
+                //INFO: Press down effect
                 this.setScale(0.95);
-                this.y += 2;  // Move down slightly
+                this.y += 2;  //NOTE: Move down slightly
                 scene.tweens.add({
                     targets: this,
                     scale: 1,
@@ -98,8 +106,9 @@ export default class CustomButton extends Phaser.GameObjects.Container
                 });
                 onClick();
             })
-            .on("pointerover", () => {
-                // Hover effect - subtle lift
+            .on("pointerover", () => 
+            {
+                //INFO: Hover effect - subtle lift
                 this.drawButton(this.hoverColor, true);
                 scene.tweens.add({
                     targets: this,
@@ -108,11 +117,12 @@ export default class CustomButton extends Phaser.GameObjects.Container
                     duration: 150,
                     ease: 'Power2'
                 });
-                // Call custom hover callback
+                //INFO: Call custom hover callback
                 onPointerOver();
             })
-            .on("pointerout", () => {
-                // Reset effect
+            .on("pointerout", () => 
+            {
+                //INFO: Reset effect
                 this.drawButton(this.baseColor, false);
                 scene.tweens.add({
                     targets: this,
@@ -121,19 +131,19 @@ export default class CustomButton extends Phaser.GameObjects.Container
                     duration: 150,
                     ease: 'Power2'
                 });
-                // Call custom out callback
+                //INFO: Call custom out callback
                 onPointerOut();
             });
             
         scene.add.existing(this);
     }
 
-    private drawButton(color: number, isHover: boolean) {
+    private drawButton(color: number, isHover: boolean) 
+    {
         this.bg.clear();
         
-        // Desert ancient style - weathered, dusty look
-        
-        // Main background - sandy/clay color
+        //INFO: Desert ancient style - weathered, dusty look
+        //INFO: Main background - sandy/clay color
         this.bg.fillStyle(color, 1);
         this.bg.fillRect(
             -this.buttonWidth/2, 
@@ -142,15 +152,17 @@ export default class CustomButton extends Phaser.GameObjects.Container
             this.buttonHeight
         );
         
-        // Dusty texture - light spots
-        for (let i = 0; i < 5; i++) {
+        //INFO: Dusty texture - light spots
+        for (let i = 0; i < 5; i++) 
+        {
             const dx = -this.buttonWidth/2 + Math.random() * this.buttonWidth;
             const dy = -this.buttonHeight/2 + Math.random() * this.buttonHeight;
+
             this.bg.fillStyle(0xFFFFFF, 0.15);
             this.bg.fillCircle(dx, dy, 2);
         }
         
-        // Aged highlight on top
+        //INFO: Aged highlight on top
         this.bg.fillStyle(0xFFFFFF, 0.2);
         this.bg.fillRect(
             -this.buttonWidth/2 + 3, 
@@ -159,7 +171,7 @@ export default class CustomButton extends Phaser.GameObjects.Container
             2
         );
         
-        // Darker weathered bottom
+        //INFO: Darker weathered bottom
         this.bg.fillStyle(0x000000, 0.15);
         this.bg.fillRect(
             -this.buttonWidth/2 + 3, 
@@ -168,8 +180,9 @@ export default class CustomButton extends Phaser.GameObjects.Container
             2
         );
         
-        // Worn border - faded brown
-        const borderColor = isHover ? 0xD4AF37 : 0x8B6F47;  // Gold when hover, brown default
+        //INFO: Worn border
+        //NOTE: faded brown
+        const borderColor = isHover ? 0xD4AF37 : 0x8B6F47;  //NOTE: Gold when hover, brown default
         this.bg.lineStyle(3, borderColor, 0.8);
         this.bg.strokeRect(
             -this.buttonWidth/2, 
@@ -178,8 +191,9 @@ export default class CustomButton extends Phaser.GameObjects.Container
             this.buttonHeight
         );
         
-        // Inner faded border for depth
-        if (isHover) {
+        //INFO: Inner faded border for depth
+        if (isHover) 
+        {
             this.bg.lineStyle(2, 0xE8D4A0, 0.6);
             this.bg.strokeRect(
                 -this.buttonWidth/2 + 2, 
@@ -190,19 +204,18 @@ export default class CustomButton extends Phaser.GameObjects.Container
         }
     }
 
+    //INFO: Hide/unhide button
 
     public setVisibleState(isVisible: boolean)
     {
         super.setVisible(isVisible);
-
         this.list.forEach(child =>
-        {
+        { 
             if ("setVisible" in child) 
             {
                 (child as any).setVisible(isVisible);
             }
         });
-
 
         if (isVisible) this.setInteractive({ useHandCursor: true });
         else  this.disableInteractive();

@@ -3,7 +3,12 @@ package com.AI_Project.Server.models;
 import java.util.ArrayList;
 import java.util.List;
 
-public class GameState 
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
+public class GameState
 {
 
     public enum GameProperty
@@ -17,7 +22,7 @@ public class GameState
         }
     }
 
-    public enum Action 
+    public enum Action
     {
         MOVE_LEFT, MOVE_RIGHT, MOVE_UP, MOVE_DOWN, FIRE, END
     }
@@ -29,7 +34,7 @@ public class GameState
 
         public final int cost;
 
-        private ActionCost(int cost) 
+        private ActionCost(int cost)
         {
             this.cost = cost;
         }
@@ -56,12 +61,12 @@ public class GameState
 
     public GameState(Player player, Agent agent, Map map, boolean isPlayerTurn)
     {
-        System.out.println(">>> GameState constructor - Player HP before copy: " + player.getHp());
-        System.out.println(">>> GameState constructor - Agent HP before copy: " + agent.getHp());
+        // System.out.println(">>> GameState constructor - Player HP before copy: " + player.getHp());
+        // System.out.println(">>> GameState constructor - Agent HP before copy: " + agent.getHp());
         this.player = new Player(player);
         this.agent  = new Agent(agent);
-        System.out.println(">>> GameState constructor - Player HP after copy: " + this.player.getHp());
-        System.out.println(">>> GameState constructor - Agent HP after copy: " + this.agent.getHp());
+        // System.out.println(">>> GameState constructor - Player HP after copy: " + this.player.getHp());
+        // System.out.println(">>> GameState constructor - Agent HP after copy: " + this.agent.getHp());
         this.map = map;
         this.isPlayerTurn = isPlayerTurn;
     }
@@ -128,25 +133,25 @@ public class GameState
         double h_ap = apBonus * ap_score(this);
         double h_pos = posBonus * pos_score(this);
         double h_obstacle = obstacleBonus * obstacle_score(this);
-        
+
         // === COMBO BONUS: Reward tactical action sequences ===
         double comboBonus = 0;
-        
+
         // Check if agent just did damage (successful fire)
         Player player = this.getPlayer();
         Agent agent = this.getAgent();
-        
+
         // Bonus for maintaining shooting position after moving
         if (agent.isTargetInFireRange(player.getPos()))
         {
             comboBonus += 300;  // Achieved firing position
         }
-        
+
         H = h_health + h_combat + h_ap + h_pos + h_obstacle + comboBonus;
 
         // DEBUG
-        System.out.printf("H: %.1f | HP: %.1f | Combat: %.1f | AP: %.1f | Pos: %.1f | Obs: %.1f | Combo: %.1f%n",
-                H, h_health, h_combat, h_ap, h_pos, h_obstacle, comboBonus);
+        // System.out.printf("H: %.1f | HP: %.1f | Combat: %.1f | AP: %.1f | Pos: %.1f | Obs: %.1f | Combo: %.1f%n",
+        //         H, h_health, h_combat, h_ap, h_pos, h_obstacle, comboBonus);
         return H;
     }
 
@@ -199,7 +204,7 @@ public class GameState
         {
             score -= 200;  // Target strong
         }
-        
+
         // === DAMAGE DEALT BONUS ===
         // Lower player HP = more damage dealt = better
         int maxHP = 100;
@@ -370,7 +375,7 @@ public class GameState
         // === Agent AP thresholds ===
         Position playerPos = player.getPos();
         boolean inFireRange = agent.isTargetInFireRange(playerPos);
-        
+
         if (agentAP == 0)
         {
             score -= 200;  // No actions available
@@ -379,7 +384,7 @@ public class GameState
             {
                 score -= 300;  // Enemy có AP, mình không
             }
-            
+
             // BONUS: If AP = 0 and was in fire range, means we used AP to attack!
             if (inFireRange)
             {
@@ -411,7 +416,7 @@ public class GameState
         {
             score -= 600;  // VI PHẠM LUẬT 3: trong tầm bắn nhưng không đủ AP!
         }
-        
+
         // Removed: Penalty for wasting AP
         // This should be handled by combo selection filter, not heuristic
 
@@ -449,18 +454,18 @@ public class GameState
 
         boolean agentCanShoot = agent.isTargetInFireRange(playerPos);
         boolean playerCanShoot = player.isTargetInFireRange(agentPos);
-        
-        
+
+
         // === TACTICAL: Check if agent CAN position to shoot ===
         boolean canPositionToShoot = false;
         int movesNeeded = 0;
-        
+
         if (!agentCanShoot && agentAP >= ActionCost.MOVE.cost + ActionCost.FIRE.cost)
         {
             // Check if agent can move to shooting position
             // Simplified: check if on same row/column and within movement range
             int distance = manhattanDistance(agentPos, playerPos);
-            
+
             if (isSameRow(agentPos, playerPos) || isSameColumn(agentPos, playerPos))
             {
                 if (distance <= GameProperty.FIRE_RANGE.value + agentAP)
@@ -470,12 +475,12 @@ public class GameState
                 }
             }
         }
-        
+
         // Bonus for being able to setup shot
         if (canPositionToShoot)
         {
             score += 400;  // Can move + shoot this turn!
-            
+
             if (movesNeeded <= 1)
             {
                 score += 300;  // Very close to shooting position
@@ -502,7 +507,7 @@ public class GameState
                         break;
                     }
                 }
-                
+
                 if (lineOfSightClear)
                 {
                     score += 2000;  // Tăng từ 1000: CAN SHOOT AND LINE CLEAR - VERY HIGH PRIORITY!
@@ -530,14 +535,14 @@ public class GameState
                     else if (agentAP >= ActionCost.FIRE.cost * 2)
                     {
                         score += 600;  // Can shoot TWICE - good potential
-                        
+
                         // Extra bonus if player is wounded (finish them!)
                         if (playerHP <= 50)
                         {
                             score += 400;  // Double tap opportunity!
                         }
                     }
-                    
+
                     // AP advantage
                     if (agentAP > playerAP + 1)
                     {
@@ -561,13 +566,13 @@ public class GameState
         {
             // === NOT in fire range - evaluate positioning ===
             int distance = manhattanDistance(agentPos, playerPos);
-            
+
             // Penalty for being far without ability to shoot
             if (distance > GameProperty.FIRE_RANGE.value + 3)
             {
                 score -= 300;  // Too far from combat
             }
-            
+
             // Bonus for moving toward shooting alignment
             if (isSameRow(agentPos, playerPos) || isSameColumn(agentPos, playerPos))
             {
@@ -622,7 +627,7 @@ public class GameState
             {
                 score -= 400;  // Không nên trade
             }
-            
+
             // AGGRESSIVE: Nếu HP healthy, ưu tiên combat hơn
             if (agentHP > 60 && agentAP >= playerAP)
             {
@@ -740,7 +745,7 @@ public class GameState
         int sx = start.getX(), sy = start.getY();
         int ex = end.getX(), ey = end.getY();
         int px = point.getX(), py = point.getY();
-        
+
         // Same row (horizontal line) - check start and end first
         if (sy == ey && py == sy)
         {
@@ -748,7 +753,7 @@ public class GameState
             int maxX = Math.max(sx, ex);
             return px > minX && px < maxX;  // Strictly between
         }
-        
+
         // Same column (vertical line) - check start and end first
         if (sx == ex && px == sx)
         {
@@ -813,7 +818,7 @@ public class GameState
         // === Alignment bonus (must match firing direction) ===
         boolean aligned = false;
         Agent agent = state.getAgent();
-        
+
         switch (agent.getForth())
         {
             case NORTH:
@@ -825,7 +830,7 @@ public class GameState
                 aligned = isSameRow(shooterPos, targetPos);
                 break;
         }
-        
+
         if (aligned)
         {
             score += 800;  // Tăng từ 400: Easy shot (correct alignment with facing direction)
@@ -860,8 +865,8 @@ public class GameState
                 score -= 500;  // Tăng từ 300: Too close when low HP
             }
         }
-        
-        
+
+
         // === CLEAR SHOT BONUS ===
         // Nếu không có obstacle và alignment tốt → bonus lớn
         if (!blocked && aligned && distance >= 2 && distance <= 3)
@@ -890,16 +895,16 @@ public class GameState
     }
 
 
-    public Player getPlayer() 
+    public Player getPlayer()
     {
         return player;
     }
 
-    public Agent getAgent() 
+    public Agent getAgent()
     {
         return agent;
     }
 
-    
+
 
 }

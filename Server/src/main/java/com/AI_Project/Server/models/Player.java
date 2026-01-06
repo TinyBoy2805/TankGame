@@ -29,7 +29,7 @@ public class Player extends Stats
         this.pos = pos;
     }
 
-    public Position getPos() 
+    public Position getPos()
     {
         return pos;
     }
@@ -214,10 +214,10 @@ public class Player extends Stats
 
     public void takeDamage(int dmg)
     {
-        System.out.println("    >>> Player.takeDamage called - dmg: " + dmg + ", HP before: " + this.hp);
+        // System.out.println("    >>> Player.takeDamage called - dmg: " + dmg + ", HP before: " + this.hp);
         this.hp -= dmg;
         if(this.hp <= 0) this.hp = 0;
-        System.out.println("    >>> Player.takeDamage done - HP after: " + this.hp);
+        // System.out.println("    >>> Player.takeDamage done - HP after: " + this.hp);
     }
 
     public void resetAP()

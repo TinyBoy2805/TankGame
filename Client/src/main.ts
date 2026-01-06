@@ -5,12 +5,10 @@ import UIScene from "./scenes/UIScene";
 import RootScene from "./scenes/RootScene";
 import ButtonScene from "./scenes/ButtonScene";
 import GameOverScene from "./scenes/GameOverScene";
+import { size } from "./types/generalType";
 
-export const size: {w: number, h: number} = {
-  w: window.innerWidth,
-  h: window.innerHeight
-}
 
+ 
 
 
 const config: Phaser.Types.Core.GameConfig = 
@@ -18,7 +16,7 @@ const config: Phaser.Types.Core.GameConfig =
     type: Phaser.AUTO,
     width: size.w, 
     height: size.h,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#9c8e74',
     parent: 'app', 
     scene: [Preloader, RootScene, MainScene, UIScene, ButtonScene, GameOverScene],
     physics: 
@@ -33,7 +31,7 @@ const config: Phaser.Types.Core.GameConfig =
     render: {pixelArt: true, antialias: true}
 }
 
-new Phaser.Game(config)
+const game = new Phaser.Game(config)
 
 
 

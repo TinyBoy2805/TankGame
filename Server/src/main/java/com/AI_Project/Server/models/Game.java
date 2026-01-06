@@ -3,7 +3,6 @@ package com.AI_Project.Server.models;
 import java.util.List;
 
 import com.AI_Project.Server.models.GameState.Action;
-import com.AI_Project.Server.models.GameState.BulletDamage;
 import com.AI_Project.Server.models.state.AgentTurnState;
 import com.AI_Project.Server.models.state.IState;
 import com.AI_Project.Server.models.state.PlayerTurnState;
@@ -35,7 +34,7 @@ public class Game
         map = new Map();
         map.render();
         player = new Player(new Position(5,5));
-        agent = new Agent(new Position(14,14));
+        agent = new Agent(new Position(9,8));
         this.currentTurnState = new PlayerTurnState(this);
         this.currentTurnState.enterGame();
         this.gameStatus = GameStatus.ONGOING;
@@ -89,40 +88,53 @@ public class Game
         if(this.currentTurnState instanceof AgentTurnState)
         {
             this.currentTurnState.executeGame();
-        }else return;
+        }
     }
-
 
 
     public List<Action> getBestAgentCombo()
     {
         List<Action> bestCombo = null;
 
-        System.out.println("=== getBestAgentCombo START ===");
-        System.out.println("Real agent AP: " + this.agent.getActionPoints());
-        System.out.println("Real player HP: " + this.player.getHp());
-        System.out.println("Real agent HP: " + this.agent.getHp());
+        // System.out.println("=== getBestAgentCombo START ===");
+        // System.out.println("Real agent AP: " + this.agent.getActionPoints());
+        // System.out.println("Real player HP: " + this.player.getHp());
+        // System.out.println("Real agent HP: " + this.agent.getHp());
 
         GameState current = new GameState(this.player, this.agent, this.map,false);
 
-        System.out.println("GameState copy agent AP: " + current.getAgent().getActionPoints());
-        System.out.println("GameState copy player HP: " + current.getPlayer().getHp());
-        System.out.println("GameState copy agent HP: " + current.getAgent().getHp());
-        System.out.println("===============================");
+        // System.out.println("GameState copy agent AP: " + current.getAgent().getActionPoints());
+        // System.out.println("GameState copy player HP: " + current.getPlayer().getHp());
+        // System.out.println("GameState copy agent HP: " + current.getAgent().getHp());
+        // System.out.println("===============================");
 
         bestCombo = this.agent.getBestComboBasic(current);
-        System.out.println("bestCombo: " + bestCombo);
+        // System.out.println("bestCombo: " + bestCombo);
+
+        this.agent.compareMinimax(current, this.map);
 
         return bestCombo;
     }
 
 
 
-    public Player getPlayer() { return this.player; }
-    public Agent getAgent() { return this.agent; }
-    public Map getMap() { return this.map; }
+    public Player getPlayer()
+    {
+        return this.player;
+    }
+    public Agent getAgent()
+    {
+        return this.agent;
+    }
+    public Map getMap()
+    {
+        return this.map;
+    }
 
-    public GameStatus getGameStatus() { return this.gameStatus; }
+    public GameStatus getGameStatus()
+    {
+        return this.gameStatus;
+    }
 
     public GameStatus checkGameOver()
     {
@@ -152,24 +164,24 @@ public class Game
     {
         // Reset player
         this.player = new Player(new Position(5, 5));
-        
+
         // Reset agent
-        this.agent = new Agent(new Position(14, 14));
-        
+        this.agent = new Agent(new Position(9, 8));
+
         // Reset map
         this.map = new Map();
         this.map.render();
-        
+
         // Reset turn state to player
         this.currentTurnState = new PlayerTurnState(this);
         this.currentTurnState.enterGame();
-        
+
         // Reset game status
         this.gameStatus = GameStatus.ONGOING;
-        
+
         // Clear last agent actions
         this.lastAgentActions = null;
-        
+
         System.out.println("Game has been reset!");
     }
 

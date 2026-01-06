@@ -4,8 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import com.AI_Project.Server.models.GameState.Action;
 import com.AI_Project.Server.models.GameState.ActionCost;
+import lombok.Getter;
+import lombok.Setter;
 
-
+@Getter
+@Setter
 public abstract class Stats
 {
     public enum Direction

@@ -2,7 +2,7 @@ import { api } from "../BaseURL";
 import type { IPlayer, IPosition } from "../types/generalType";
 import type MainScene from "./MainScene";
 
-export default class ServerHandler 
+export default class ServerHandler
 {
 
     private scene: MainScene
@@ -12,10 +12,11 @@ export default class ServerHandler
     }
 
 
+    //INFO: request move
 
     async sendMovement(direction: string)
     {
-        try 
+        try
         {
             const res = await api.post("/input", {direction: direction})
             const data: IPosition = res.data
@@ -28,13 +29,15 @@ export default class ServerHandler
     }
 
 
+    //INFO: request fire
+
     async fire()
     {
         console.log("Player Fire")
         await api.post('/fire')
     }
 
-
+    //INFO: request end turn
 
     async endTurn()
     {
@@ -44,7 +47,9 @@ export default class ServerHandler
         this.scene.animationManager.playerEnd()
     }
 
-    async getAgentMovements(): Promise<string[]> 
+    //INFO: get best agent move[] after calculated
+
+    async getAgentMovements(): Promise<string[]>
     {
         const res = await api.post("/movements");
         console.log(res.data)
@@ -52,11 +57,12 @@ export default class ServerHandler
     }
 
 
+    //INFO: this function checks if player runs out of AP to end player's turn immediately
+
     async isPlayerOutOfAP(): Promise<boolean>
     {
         const playerData = await this.scene.getPlayer()
         const ap = playerData?.actionPoints ?? 0
-
         return ap <= 0
     }
 
@@ -71,7 +77,7 @@ export default class ServerHandler
 
 
 
-   
+
 
 
 

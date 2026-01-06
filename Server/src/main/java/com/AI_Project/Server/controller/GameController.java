@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.SpringApplication;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,7 +20,7 @@ import com.AI_Project.Server.services.GameServices;
 
 @RestController
 @CrossOrigin(origins = "*")
-public class GameController 
+public class GameController
 {
 
     @Autowired
@@ -50,7 +49,7 @@ public class GameController
     {
         return this.gameServices.handleMovement(value.get("direction"));
     }
-    
+
     @PostMapping("/end")
     public void endTurn()
     {
@@ -60,7 +59,7 @@ public class GameController
 
     @PostMapping("/movements")
     public List<Action> getAgentMovements()
-    {   
+    {
         System.out.println("recieved request");
         System.out.println("caculating...");
         return this.gameServices.getAgentMovements();

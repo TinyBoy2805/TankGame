@@ -3,508 +3,387 @@ import { Direction } from "../types/generalType";
 import type MainScene from "../scenes/MainScene";
 import { AudioManager } from "./AudioManager";
 
-export default class HighlightManager {
+    // ============================================
+    // ===          HIGHLIGHT MANAGER           ===
+    // ============================================
+
+
+//INFO: Direction deltas for cleaner direction handling
+
+const DIR_DELTA: Record<Direction, { dx: number; dy: number; rotation: number }> =
+{
+    [Direction.NORTH]: { dx: 0, dy: -1, rotation: -Math.PI / 2 },
+    [Direction.SOUTH]: { dx: 0, dy: 1, rotation: Math.PI / 2 },
+    [Direction.WEST]: { dx: -1, dy: 0, rotation: Math.PI },
+    [Direction.EAST]: { dx: 1, dy: 0, rotation: 0 }
+};
+
+interface HighlightRings
+{
+    outer: Phaser.GameObjects.Graphics | null;
+    inner: Phaser.GameObjects.Graphics | null;
+    floatingIcon?: Phaser.GameObjects.Text | null;
+}
+
+export default class HighlightManager
+{
     private scene: MainScene;
     private attackRangeGraphics: Phaser.GameObjects.Graphics | null = null;
     private targetHighlight: Phaser.GameObjects.Graphics | null = null;
     private directionArrows: Phaser.GameObjects.Graphics[] = [];
     private warningIndicator: Phaser.GameObjects.Container | null = null;
     private audioManager: AudioManager;
-    
-    // Fire Range Preview (separate from attack range)
+
+    //INFO: Fire Range Preview
     private fireRangePreviewGraphics: Phaser.GameObjects.Graphics | null = null;
     private fireRangePreviewArrows: Phaser.GameObjects.Graphics[] = [];
-    
-    // Track previous state for sound effects and smooth transitions
+
+    //INFO: Track previous state
     private previousPlayerInRange: boolean = false;
     private previousAgentInRange: boolean = false;
     private previousPlayerPos: IPosition | null = null;
     private previousAgentPos: IPosition | null = null;
-    
-    // Store rotating rings and floating icons - SEPARATE for player and agent
-    private playerOuterRing: Phaser.GameObjects.Graphics | null = null;
-    private playerInnerRing: Phaser.GameObjects.Graphics | null = null;
-    private playerFloatingIcon: Phaser.GameObjects.Text | null = null;
-    
-    private agentOuterRing: Phaser.GameObjects.Graphics | null = null;
-    private agentInnerRing: Phaser.GameObjects.Graphics | null = null;
 
-    constructor(scene: MainScene) {
+    //INFO: Store rings - unified structure
+    private playerRings: HighlightRings = { outer: null, inner: null, floatingIcon: null };
+    private agentRings: HighlightRings = { outer: null, inner: null };
+
+    constructor(scene: MainScene)
+    {
         this.scene = scene;
         this.audioManager = AudioManager.getInstance();
     }
 
-    /**
-     * Clear all highlights
-     */
-    public clearHighlights() {
-        if (this.attackRangeGraphics) {
-            this.attackRangeGraphics.destroy();
-            this.attackRangeGraphics = null;
+    //INFO: Destroy graphics object and nullify reference
+
+    private destroyGraphics(graphics: Phaser.GameObjects.Graphics | Phaser.GameObjects.Text | null): null
+    {
+        if (graphics)
+        {
+            graphics.destroy();
         }
-        if (this.targetHighlight) {
-            this.targetHighlight.destroy();
-            this.targetHighlight = null;
-        }
-        if (this.warningIndicator) {
+        return null;
+    }
+
+    //INFO: Clear all highlights
+
+    public clearHighlights()
+    {
+        this.attackRangeGraphics = this.destroyGraphics(this.attackRangeGraphics);
+        this.targetHighlight = this.destroyGraphics(this.targetHighlight);
+
+        if (this.warningIndicator)
+        {
             this.warningIndicator.destroy();
             this.warningIndicator = null;
         }
-        // Clean up player highlights
-        if (this.playerOuterRing) {
-            this.playerOuterRing.destroy();
-            this.playerOuterRing = null;
-        }
-        if (this.playerInnerRing) {
-            this.playerInnerRing.destroy();
-            this.playerInnerRing = null;
-        }
-        if (this.playerFloatingIcon) {
-            this.playerFloatingIcon.destroy();
-            this.playerFloatingIcon = null;
-        }
-        // Clean up agent highlights
-        if (this.agentOuterRing) {
-            this.agentOuterRing.destroy();
-            this.agentOuterRing = null;
-        }
-        if (this.agentInnerRing) {
-            this.agentInnerRing.destroy();
-            this.agentInnerRing = null;
-        }
+
+        //INFO: Clean up rings
+        this.playerRings.outer = this.destroyGraphics(this.playerRings.outer);
+        this.playerRings.inner = this.destroyGraphics(this.playerRings.inner);
+        this.playerRings.floatingIcon = this.destroyGraphics(this.playerRings.floatingIcon ?? null);
+        this.agentRings.outer = this.destroyGraphics(this.agentRings.outer);
+        this.agentRings.inner = this.destroyGraphics(this.agentRings.inner);
+
         this.directionArrows.forEach(arrow => arrow.destroy());
         this.directionArrows = [];
     }
 
-    /**
-     * Check if target is in fire range based on direction
-     * Also checks if there's an obstacle blocking the line of sight
-     */
+    //INFO: Normalize direction to Direction enum
+
+    private normalizeDirection(direction: Direction | string): Direction
+    {
+        return (typeof direction === 'string' ? direction.toLowerCase() : direction) as Direction;
+    }
+
+    //INFO: Check if target is in fire range based on direction
+
     private isTargetInRange(
         shooterPos: IPosition,
         shooterDirection: Direction | string,
         targetPos: IPosition,
         fireRange: number
-    ): boolean {
-        const direction = (typeof shooterDirection === 'string' 
-            ? shooterDirection.toLowerCase() 
-            : shooterDirection) as Direction;
-
+    ): boolean
+    {
+        const direction = this.normalizeDirection(shooterDirection);
         const dx = targetPos.x - shooterPos.x;
         const dy = targetPos.y - shooterPos.y;
+        const delta = DIR_DELTA[direction];
 
-        let inRange = false;
+        //INFO: Check if target is in line with direction
+        const inLine = delta.dx !== 0
+            ? (dy === 0 && dx * delta.dx > 0 && Math.abs(dx) <= fireRange)
+            : (dx === 0 && dy * delta.dy > 0 && Math.abs(dy) <= fireRange);
 
-        switch (direction) {
-            case Direction.NORTH:
-                inRange = dx === 0 && dy < 0 && Math.abs(dy) <= fireRange;
-                break;
-            case Direction.SOUTH:
-                inRange = dx === 0 && dy > 0 && Math.abs(dy) <= fireRange;
-                break;
-            case Direction.WEST:
-                inRange = dy === 0 && dx < 0 && Math.abs(dx) <= fireRange;
-                break;
-            case Direction.EAST:
-                inRange = dy === 0 && dx > 0 && Math.abs(dx) <= fireRange;
-                break;
-            default:
-                return false;
-        }
+        if (!inLine) return false;
 
-        // If not in range, return false
-        if (!inRange) return false;
-
-        // Check if there's an obstacle blocking the path
+        //INFO: // Check if there's an obstacle blocking the path
         return !this.hasObstacleInPath(shooterPos, direction, targetPos);
     }
 
-    /**
-     * Check if there's an obstacle between shooter and target
-     */
-    private hasObstacleInPath(
-        fromPos: IPosition,
-        direction: Direction | string,
-        targetPos: IPosition
-    ): boolean {
-        const dir = (typeof direction === 'string' ? direction.toLowerCase() : direction) as Direction;
-        
-        // Calculate distance to target
+    //INFO: Check if there's an obstacle between shooter and target
+
+    private hasObstacleInPath(fromPos: IPosition, direction: Direction | string, targetPos: IPosition): boolean
+    {
+        const dir = this.normalizeDirection(direction);
+        const delta = DIR_DELTA[dir];
         const distance = Math.max(Math.abs(targetPos.x - fromPos.x), Math.abs(targetPos.y - fromPos.y));
-        
-        // Check each tile along the path (not including shooter position, but including target)
-        for (let i = 1; i <= distance; i++) {
-            let checkX = fromPos.x;
-            let checkY = fromPos.y;
-            
-            switch (dir) {
-                case Direction.NORTH:
-                    checkY = fromPos.y - i;
-                    break;
-                case Direction.SOUTH:
-                    checkY = fromPos.y + i;
-                    break;
-                case Direction.EAST:
-                    checkX = fromPos.x + i;
-                    break;
-                case Direction.WEST:
-                    checkX = fromPos.x - i;
-                    break;
-            }
-            
-            // If we reached the target, we're done checking
-            if (checkX === targetPos.x && checkY === targetPos.y) {
-                break;
-            }
-            
-            // Check if this tile is an obstacle
-            if (this.scene.isObstacle(checkX, checkY)) {
-                console.log("Obstacle blocking line of sight at:", checkX, checkY);
-                return true; // Obstacle found
+
+        //INFO: Check each tile along the path
+        for (let i = 1; i <= distance; i++)
+        {
+            const checkX = fromPos.x + delta.dx * i;
+            const checkY = fromPos.y + delta.dy * i;
+
+            //NOTE: If we reached the target, we're done
+            if (checkX === targetPos.x && checkY === targetPos.y) break;
+
+            //INFO: Check if this tile is an obstacle
+            if (this.scene.isObstacle(checkX, checkY))
+            {
+                return true;
             }
         }
-        
-        return false; // No obstacle in path
+
+        return false;
     }
 
-    /**
-     * Get all tiles in fire range based on direction
-     * Stops at obstacles (doesn't show tiles beyond obstacles)
-     */
-    private getAttackRangeTiles(
-        pos: IPosition,
-        direction: Direction | string,
-        fireRange: number
-    ): IPosition[] {
+    //INFO: Get all tiles in fire range based on direction
+
+    private getAttackRangeTiles(pos: IPosition, direction: Direction | string, fireRange: number): IPosition[]
+    {
         const tiles: IPosition[] = [];
-        const dir = (typeof direction === 'string' 
-            ? direction.toLowerCase() 
-            : direction) as Direction;
+        const dir = this.normalizeDirection(direction);
+        const delta = DIR_DELTA[dir];
 
-        for (let i = 1; i <= fireRange; i++) {
-            let tilePos: IPosition;
-            
-            switch (dir) {
-                case Direction.NORTH:
-                    tilePos = { x: pos.x, y: pos.y - i };
-                    break;
-                case Direction.SOUTH:
-                    tilePos = { x: pos.x, y: pos.y + i };
-                    break;
-                case Direction.WEST:
-                    tilePos = { x: pos.x - i, y: pos.y };
-                    break;
-                case Direction.EAST:
-                    tilePos = { x: pos.x + i, y: pos.y };
-                    break;
-                default:
-                    continue;
-            }
+        for (let i = 1; i <= fireRange; i++)
+        {
+            const tilePos = {
+                x: pos.x + delta.dx * i,
+                y: pos.y + delta.dy * i
+            };
 
-            // Check bounds (20x20 map)
-            if (tilePos.x >= 0 && tilePos.x < 20 && tilePos.y >= 0 && tilePos.y < 20) {
+            // INFO: Check bounds (20x20 map)
+            if (tilePos.x >= 0 && tilePos.x < 20 && tilePos.y >= 0 && tilePos.y < 20)
+            {
                 tiles.push(tilePos);
-                
-                // Stop if we hit an obstacle - don't show tiles beyond it
-                if (this.scene.isObstacle(tilePos.x, tilePos.y)) {
-                    break;
-                }
+
+                //INFO: Stop if we hit an obstacle
+                if (this.scene.isObstacle(tilePos.x, tilePos.y)) break;
             }
         }
 
         return tiles;
     }
 
-    /**
-     * Highlight attack range and target for both player and agent
-     */
-    public async highlightAttackRanges() {
-        try {
+    //INFO: Highlight attack range and target for both player and agent
+
+    public async highlightAttackRanges()
+    {
+        try
+        {
             const playerData = await this.scene.getPlayer();
             const agentData = await this.scene.getAgent();
-
             if (!playerData || !agentData) return;
 
-            // Check if player is in agent's fire range
-            const playerInAgentRange = this.isTargetInRange(
-                agentData.pos,
-                agentData.forth,
-                playerData.pos,
-                agentData.fireRange
-            );
+            //INFO: Check ranges
+            const playerInAgentRange = this.isTargetInRange(agentData.pos, agentData.forth, playerData.pos, agentData.fireRange);
+            const agentInPlayerRange = this.isTargetInRange(playerData.pos, playerData.forth, agentData.pos, playerData.fireRange);
 
-            // Check if agent is in player's fire range
-            const agentInPlayerRange = this.isTargetInRange(
-                playerData.pos,
-                playerData.forth,
-                agentData.pos,
-                playerData.fireRange
-            );
-
-            // Check if positions changed
-            const playerPosChanged = !this.previousPlayerPos || 
-                this.previousPlayerPos.x !== playerData.pos.x || 
+            //INFO: Check if positions changed
+            const playerPosChanged = !this.previousPlayerPos ||
+                this.previousPlayerPos.x !== playerData.pos.x ||
                 this.previousPlayerPos.y !== playerData.pos.y;
-            
-            const agentPosChanged = !this.previousAgentPos || 
-                this.previousAgentPos.x !== agentData.pos.x || 
+
+            const agentPosChanged = !this.previousAgentPos ||
+                this.previousAgentPos.x !== agentData.pos.x ||
                 this.previousAgentPos.y !== agentData.pos.y;
 
-            // Play sound effects when entering/leaving range
-            if (playerInAgentRange && !this.previousPlayerInRange) {
-                // Player just entered danger zone
-                this.playWarningSound();
-                this.createScreenFlash(0xff6666);
-            } else if (!playerInAgentRange && this.previousPlayerInRange) {
-                // Player just left danger zone - fade out effects
-                this.fadeOutPlayerHighlights();
-            }
+            //INFO: Handle range state changes
+            this.handleRangeTransition(playerInAgentRange, this.previousPlayerInRange, 'player');
+            this.handleRangeTransition(agentInPlayerRange, this.previousAgentInRange, 'agent');
 
-            if (agentInPlayerRange && !this.previousAgentInRange) {
-                // Agent just entered target lock
-                this.playTargetLockSound();
-            } else if (!agentInPlayerRange && this.previousAgentInRange) {
-                // Agent just left target lock - fade out effects
-                this.fadeOutAgentHighlights();
-            }
-
-            // Clear only what needs to be redrawn (range tiles and arrows)
-            if (this.attackRangeGraphics) {
-                this.attackRangeGraphics.destroy();
-                this.attackRangeGraphics = null;
-            }
+            //INFO: Clear graphics for redraw
+            this.attackRangeGraphics = this.destroyGraphics(this.attackRangeGraphics);
             this.directionArrows.forEach(arrow => arrow.destroy());
             this.directionArrows = [];
+            if (this.targetHighlight) this.targetHighlight.clear();
 
-            // Clear targetHighlight graphics to prevent overlapping
-            if (this.targetHighlight) {
-                this.targetHighlight.clear();
-            }
-
-            // Recreate graphics for range tiles
+            //INFO: Recreate graphics
             this.attackRangeGraphics = this.scene.add.graphics();
-            if (!this.targetHighlight) {
-                this.targetHighlight = this.scene.add.graphics();
-            }
+            if (!this.targetHighlight) this.targetHighlight = this.scene.add.graphics();
 
-            // Handle player in danger
-            if (playerInAgentRange) {
-                // If player moved but still in range - animate movement
-                if (playerPosChanged && this.previousPlayerInRange) {
-                    this.moveHighlightToPosition(playerData.pos, 0xff6666, 'danger');
-                } else if (!this.previousPlayerInRange) {
-                    // Just entered range - create new highlights
-                    this.highlightTarget(playerData.pos, 0xff6666, 'danger');
+            //INFO: Handle player in danger
+            if (playerInAgentRange)
+            {
+                if (playerPosChanged && this.previousPlayerInRange)
+                {
+                    this.moveHighlightToPosition(playerData.pos, 0xff6666, this.playerRings);
+                } else if (!this.previousPlayerInRange)
+                {
+                    this.highlightTarget(playerData.pos, 0xff6666, this.playerRings, true);
                 }
-                
-                // Always redraw range tiles and arrows
+
                 this.highlightRangeTiles(agentData.pos, agentData.forth, agentData.fireRange, 0xff6666);
-                this.drawDirectionArrows(agentData.pos, agentData.forth, agentData.fireRange, 0xff6666);
-                
-                if (!this.warningIndicator) {
-                    this.createWarningIndicator();
-                }
-            } else if (!playerInAgentRange && this.previousPlayerInRange) {
-                // Player just left range - make sure fadeout was called
-                this.fadeOutPlayerHighlights();
+                this.drawDirectionArrows(agentData.pos, agentData.forth, agentData.fireRange, 0xff6666, this.directionArrows);
+
+                if (!this.warningIndicator) this.createWarningIndicator();
+            } else if (!playerInAgentRange && this.previousPlayerInRange)
+            {
+                this.fadeOutHighlights(this.playerRings, true);
             }
 
-            // Handle agent being targeted
-            if (agentInPlayerRange) {
-                // If agent moved but still in range - animate movement
-                if (agentPosChanged && this.previousAgentInRange) {
-                    this.moveHighlightToPosition(agentData.pos, 0x66ff66, 'target');
-                } else if (!this.previousAgentInRange) {
-                    // Just entered range - create new highlights
-                    this.highlightTarget(agentData.pos, 0x66ff66, 'target');
+            //INFO: Handle agent being targeted
+            if (agentInPlayerRange)
+            {
+                if (agentPosChanged && this.previousAgentInRange)
+                {
+                    this.moveHighlightToPosition(agentData.pos, 0x66ff66, this.agentRings);
+                } else if (!this.previousAgentInRange)
+                {
+                    this.highlightTarget(agentData.pos, 0x66ff66, this.agentRings, false);
                 }
-                
-                // Always redraw range tiles and arrows
+
                 this.highlightRangeTiles(playerData.pos, playerData.forth, playerData.fireRange, 0x66ff66);
-                this.drawDirectionArrows(playerData.pos, playerData.forth, playerData.fireRange, 0x66ff66);
-            } else if (!agentInPlayerRange && this.previousAgentInRange) {
-                // Agent just left range - make sure fadeout was called
-                this.fadeOutAgentHighlights();
+                this.drawDirectionArrows(playerData.pos, playerData.forth, playerData.fireRange, 0x66ff66, this.directionArrows);
+            } else if (!agentInPlayerRange && this.previousAgentInRange)
+            {
+                this.fadeOutHighlights(this.agentRings, false);
             }
 
-            // Update previous state
+            //INFO: Update state
             this.previousPlayerInRange = playerInAgentRange;
             this.previousAgentInRange = agentInPlayerRange;
             this.previousPlayerPos = { ...playerData.pos };
             this.previousAgentPos = { ...agentData.pos };
 
-        } catch (error) {
+        } catch (error)
+        {
             console.error("Error highlighting attack ranges:", error);
         }
     }
 
-    /**
-     * Highlight the target character with polished lock-on effect
-     */
-    private highlightTarget(targetPos: IPosition, color: number, type: 'danger' | 'target') {
-        const pixelX = targetPos.x * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
-        const pixelY = targetPos.y * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
+    //INFO: Handle range state transitions (entering/leaving)
 
-        if (!this.targetHighlight) return;
-
-        if (type === 'danger') {
-            // PLAYER target lock - Outer segmented ring
-            this.playerOuterRing = this.scene.add.graphics();
-            this.playerOuterRing.setPosition(pixelX, pixelY);
-            
-            // Draw segmented outer ring (8 segments)
-            const outerRadius = this.scene.TILE_SIZE * 0.95;
-            const segments = 8;
-            const segmentAngle = (Math.PI * 2) / segments;
-            const gapAngle = segmentAngle * 0.2;
-            
-            this.playerOuterRing.lineStyle(3, color, 0.7);
-            for (let i = 0; i < segments; i++) {
-                const startAngle = i * segmentAngle + gapAngle / 2;
-                const endAngle = startAngle + segmentAngle - gapAngle;
-                this.playerOuterRing.beginPath();
-                this.playerOuterRing.arc(0, 0, outerRadius, startAngle, endAngle);
-                this.playerOuterRing.strokePath();
+    private handleRangeTransition(inRange: boolean, wasInRange: boolean, type: 'player' | 'agent')
+    {
+        if (inRange && !wasInRange)
+        {
+            if (type === 'player')
+            {
+                this.createScreenFlash(0xff6666);
             }
-            
-            // Add corner brackets
-            const bracketSize = 8;
-            this.playerOuterRing.lineStyle(3, color, 0.8);
-            // Top-left bracket
-            this.playerOuterRing.lineBetween(-outerRadius - 5, -outerRadius - 5, -outerRadius - 5 + bracketSize, -outerRadius - 5);
-            this.playerOuterRing.lineBetween(-outerRadius - 5, -outerRadius - 5, -outerRadius - 5, -outerRadius - 5 + bracketSize);
-            // Top-right bracket
-            this.playerOuterRing.lineBetween(outerRadius + 5, -outerRadius - 5, outerRadius + 5 - bracketSize, -outerRadius - 5);
-            this.playerOuterRing.lineBetween(outerRadius + 5, -outerRadius - 5, outerRadius + 5, -outerRadius - 5 + bracketSize);
-            // Bottom-left bracket
-            this.playerOuterRing.lineBetween(-outerRadius - 5, outerRadius + 5, -outerRadius - 5 + bracketSize, outerRadius + 5);
-            this.playerOuterRing.lineBetween(-outerRadius - 5, outerRadius + 5, -outerRadius - 5, outerRadius + 5 - bracketSize);
-            // Bottom-right bracket
-            this.playerOuterRing.lineBetween(outerRadius + 5, outerRadius + 5, outerRadius + 5 - bracketSize, outerRadius + 5);
-            this.playerOuterRing.lineBetween(outerRadius + 5, outerRadius + 5, outerRadius + 5, outerRadius + 5 - bracketSize);
-            
-            // Rotate outer ring
-            this.scene.tweens.add({
-                targets: this.playerOuterRing,
-                rotation: Math.PI * 2,
-                duration: 4000,
-                repeat: -1,
-                ease: 'Linear'
-            });
+        }
+    }
 
-            // PLAYER Inner crosshair ring with dots
-            this.playerInnerRing = this.scene.add.graphics();
-            this.playerInnerRing.setPosition(pixelX, pixelY);
-            
-            const innerRadius = this.scene.TILE_SIZE * 0.6;
-            this.playerInnerRing.lineStyle(2, color, 0.6);
-            this.playerInnerRing.strokeCircle(0, 0, innerRadius);
-            
-            // Add 4 dots at cardinal points
-            const dotRadius = 3;
-            this.playerInnerRing.fillStyle(color, 0.8);
-            this.playerInnerRing.fillCircle(0, -innerRadius, dotRadius);
-            this.playerInnerRing.fillCircle(innerRadius, 0, dotRadius);
-            this.playerInnerRing.fillCircle(0, innerRadius, dotRadius);
-            this.playerInnerRing.fillCircle(-innerRadius, 0, dotRadius);
-            
-            this.scene.tweens.add({
-                targets: this.playerInnerRing,
-                rotation: -Math.PI * 2,
-                duration: 3000,
-                repeat: -1,
-                ease: 'Linear'
-            });
-        } else {
-            // AGENT target lock - Outer segmented ring
-            this.agentOuterRing = this.scene.add.graphics();
-            this.agentOuterRing.setPosition(pixelX, pixelY);
-            
-            // Draw segmented outer ring (8 segments)
-            const outerRadius = this.scene.TILE_SIZE * 0.95;
-            const segments = 8;
-            const segmentAngle = (Math.PI * 2) / segments;
-            const gapAngle = segmentAngle * 0.2;
-            
-            this.agentOuterRing.lineStyle(3, color, 0.7);
-            for (let i = 0; i < segments; i++) {
-                const startAngle = i * segmentAngle + gapAngle / 2;
-                const endAngle = startAngle + segmentAngle - gapAngle;
-                this.agentOuterRing.beginPath();
-                this.agentOuterRing.arc(0, 0, outerRadius, startAngle, endAngle);
-                this.agentOuterRing.strokePath();
-            }
-            
-            // Add corner brackets
-            const bracketSize = 8;
-            this.agentOuterRing.lineStyle(3, color, 0.8);
-            // Top-left bracket
-            this.agentOuterRing.lineBetween(-outerRadius - 5, -outerRadius - 5, -outerRadius - 5 + bracketSize, -outerRadius - 5);
-            this.agentOuterRing.lineBetween(-outerRadius - 5, -outerRadius - 5, -outerRadius - 5, -outerRadius - 5 + bracketSize);
-            // Top-right bracket
-            this.agentOuterRing.lineBetween(outerRadius + 5, -outerRadius - 5, outerRadius + 5 - bracketSize, -outerRadius - 5);
-            this.agentOuterRing.lineBetween(outerRadius + 5, -outerRadius - 5, outerRadius + 5, -outerRadius - 5 + bracketSize);
-            // Bottom-left bracket
-            this.agentOuterRing.lineBetween(-outerRadius - 5, outerRadius + 5, -outerRadius - 5 + bracketSize, outerRadius + 5);
-            this.agentOuterRing.lineBetween(-outerRadius - 5, outerRadius + 5, -outerRadius - 5, outerRadius + 5 - bracketSize);
-            // Bottom-right bracket
-            this.agentOuterRing.lineBetween(outerRadius + 5, outerRadius + 5, outerRadius + 5 - bracketSize, outerRadius + 5);
-            this.agentOuterRing.lineBetween(outerRadius + 5, outerRadius + 5, outerRadius + 5, outerRadius + 5 - bracketSize);
-            
-            // Rotate outer ring
-            this.scene.tweens.add({
-                targets: this.agentOuterRing,
-                rotation: Math.PI * 2,
-                duration: 4000,
-                repeat: -1,
-                ease: 'Linear'
-            });
+    //INFO: Create segmented ring with brackets
 
-            // AGENT Inner crosshair ring with dots
-            this.agentInnerRing = this.scene.add.graphics();
-            this.agentInnerRing.setPosition(pixelX, pixelY);
-            
-            const innerRadius = this.scene.TILE_SIZE * 0.6;
-            this.agentInnerRing.lineStyle(2, color, 0.6);
-            this.agentInnerRing.strokeCircle(0, 0, innerRadius);
-            
-            // Add 4 dots at cardinal points
-            const dotRadius = 3;
-            this.agentInnerRing.fillStyle(color, 0.8);
-            this.agentInnerRing.fillCircle(0, -innerRadius, dotRadius);
-            this.agentInnerRing.fillCircle(innerRadius, 0, dotRadius);
-            this.agentInnerRing.fillCircle(0, innerRadius, dotRadius);
-            this.agentInnerRing.fillCircle(-innerRadius, 0, dotRadius);
-            
-            this.scene.tweens.add({
-                targets: this.agentInnerRing,
-                rotation: -Math.PI * 2,
-                duration: 3000,
-                repeat: -1,
-                ease: 'Linear'
-            });
+    private createSegmentedRing(pixelX: number, pixelY: number, color: number, duration: number): Phaser.GameObjects.Graphics
+    {
+        const ring = this.scene.add.graphics();
+        ring.setPosition(pixelX, pixelY);
+
+        //INFO: Segmented outer ring (8 segments)
+        const outerRadius = this.scene.TILE_SIZE * 0.95;
+        const segments = 8;
+        const segmentAngle = (Math.PI * 2) / segments;
+        const gapAngle = segmentAngle * 0.2;
+
+        ring.lineStyle(3, color, 0.7);
+        for (let i = 0; i < segments; i++)
+        {
+            const startAngle = i * segmentAngle + gapAngle / 2;
+            const endAngle = startAngle + segmentAngle - gapAngle;
+            ring.beginPath();
+            ring.arc(0, 0, outerRadius, startAngle, endAngle);
+            ring.strokePath();
         }
 
-        // Core glow with improved styling
+        //INFO: Corner brackets
+        const bracketSize = 8;
+        ring.lineStyle(3, color, 0.8);
+        const positions = [
+            [-outerRadius - 5, -outerRadius - 5],
+            [outerRadius + 5, -outerRadius - 5],
+            [-outerRadius - 5, outerRadius + 5],
+            [outerRadius + 5, outerRadius + 5]
+        ];
+
+        positions.forEach(([x, y]) =>
+        {
+            const xDir = x > 0 ? -1 : 1;
+            const yDir = y > 0 ? -1 : 1;
+            ring.lineBetween(x, y, x + xDir * bracketSize, y);
+            ring.lineBetween(x, y, x, y + yDir * bracketSize);
+        });
+
+        //INFO: Rotate
+        this.scene.tweens.add({
+            targets: ring,
+            rotation: Math.PI * 2,
+            duration,
+            repeat: -1,
+            ease: 'Linear'
+        });
+
+        return ring;
+    }
+
+    //INFO: Create inner ring with cardinal dots
+
+    private createInnerRing(pixelX: number, pixelY: number, color: number): Phaser.GameObjects.Graphics
+    {
+        const ring = this.scene.add.graphics();
+        ring.setPosition(pixelX, pixelY);
+
+        const innerRadius = this.scene.TILE_SIZE * 0.6;
+        ring.lineStyle(2, color, 0.6);
+        ring.strokeCircle(0, 0, innerRadius);
+
+        //INFO: Add 4 dots at cardinal points
+        const dotRadius = 3;
+        ring.fillStyle(color, 0.8);
+        ring.fillCircle(0, -innerRadius, dotRadius);
+        ring.fillCircle(innerRadius, 0, dotRadius);
+        ring.fillCircle(0, innerRadius, dotRadius);
+        ring.fillCircle(-innerRadius, 0, dotRadius);
+
+        this.scene.tweens.add({
+            targets: ring,
+            rotation: -Math.PI * 2,
+            duration: 3000,
+            repeat: -1,
+            ease: 'Linear'
+        });
+
+        return ring;
+    }
+
+    //INFO: Draw core glow effect
+
+    private drawCoreGlow(pixelX: number, pixelY: number, color: number)
+    {
+        if (!this.targetHighlight) return;
+
         this.targetHighlight.clear();
-        
-        // Outer glow
+
+        //INFO: Outer glow
         this.targetHighlight.lineStyle(4, color, 0.3);
         this.targetHighlight.strokeCircle(pixelX, pixelY, this.scene.TILE_SIZE * 0.75);
-        
-        // Main ring
+
+        //INFO: Main ring
         this.targetHighlight.lineStyle(2, color, 0.7);
         this.targetHighlight.strokeCircle(pixelX, pixelY, this.scene.TILE_SIZE * 0.7);
-        
-        // Inner subtle fill with gradient effect
+
+        //INFO: Inner fill
         this.targetHighlight.fillStyle(color, 0.08);
         this.targetHighlight.fillCircle(pixelX, pixelY, this.scene.TILE_SIZE * 0.65);
-        
-        // Center dot
+
+        //INFO: Center dot
         this.targetHighlight.fillStyle(color, 0.5);
         this.targetHighlight.fillCircle(pixelX, pixelY, 3);
 
-        // Pulsing animation with scale
+        //INFO: Pulsing animation
         this.scene.tweens.add({
             targets: this.targetHighlight,
             alpha: 0.8,
@@ -513,163 +392,105 @@ export default class HighlightManager {
             repeat: -1,
             ease: 'Sine.easeInOut'
         });
-
-        // Floating indicator above target (only for player in danger)
-        if (type === 'danger') {
-            this.createFloatingIcon(pixelX, pixelY - this.scene.TILE_SIZE * 1.2, '!', color);
-        }
     }
 
-    /**
-     * Move highlight to new position smoothly
-     */
-    private moveHighlightToPosition(targetPos: IPosition, color: number, type: 'danger' | 'target') {
+    //INFO: Highlight the target character with lock-on effect
+
+    private highlightTarget(targetPos: IPosition, color: number, rings: HighlightRings, showIcon: boolean)
+    {
         const pixelX = targetPos.x * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
         const pixelY = targetPos.y * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
 
-        if (type === 'danger') {
-            // Animate player's outer ring movement
-            if (this.playerOuterRing) {
-                this.scene.tweens.add({
-                    targets: this.playerOuterRing,
-                    x: pixelX,
-                    y: pixelY,
-                    duration: 200,
-                    ease: 'Cubic.easeOut'
-                });
-            }
+        //INFO: Create rings
+        rings.outer = this.createSegmentedRing(pixelX, pixelY, color, 4000);
+        rings.inner = this.createInnerRing(pixelX, pixelY, color);
 
-            // Animate player's inner ring movement
-            if (this.playerInnerRing) {
-                this.scene.tweens.add({
-                    targets: this.playerInnerRing,
-                    x: pixelX,
-                    y: pixelY,
-                    duration: 200,
-                    ease: 'Cubic.easeOut'
-                });
-            }
+        //INFO: Core glow
+        this.drawCoreGlow(pixelX, pixelY, color);
 
-            // Move player's floating icon
-            if (this.playerFloatingIcon) {
-                this.scene.tweens.add({
-                    targets: this.playerFloatingIcon,
-                    x: pixelX,
-                    y: pixelY - this.scene.TILE_SIZE * 1.2,
-                    duration: 200,
-                    ease: 'Cubic.easeOut'
-                });
-            }
-        } else {
-            // Animate agent's outer ring movement
-            if (this.agentOuterRing) {
-                this.scene.tweens.add({
-                    targets: this.agentOuterRing,
-                    x: pixelX,
-                    y: pixelY,
-                    duration: 200,
-                    ease: 'Cubic.easeOut'
-                });
-            }
-
-            // Animate agent's inner ring movement
-            if (this.agentInnerRing) {
-                this.scene.tweens.add({
-                    targets: this.agentInnerRing,
-                    x: pixelX,
-                    y: pixelY,
-                    duration: 200,
-                    ease: 'Cubic.easeOut'
-                });
-            }
-        }
-
-        // Redraw core glow at new position with improved styling
-        if (this.targetHighlight) {
-            this.targetHighlight.clear();
-            
-            // Outer glow
-            this.targetHighlight.lineStyle(4, color, 0.3);
-            this.targetHighlight.strokeCircle(pixelX, pixelY, this.scene.TILE_SIZE * 0.75);
-            
-            // Main ring
-            this.targetHighlight.lineStyle(2, color, 0.7);
-            this.targetHighlight.strokeCircle(pixelX, pixelY, this.scene.TILE_SIZE * 0.7);
-            
-            // Inner subtle fill
-            this.targetHighlight.fillStyle(color, 0.08);
-            this.targetHighlight.fillCircle(pixelX, pixelY, this.scene.TILE_SIZE * 0.65);
-            
-            // Center dot
-            this.targetHighlight.fillStyle(color, 0.5);
-            this.targetHighlight.fillCircle(pixelX, pixelY, 3);
+        //INFO: Floating icon for danger only
+        if (showIcon)
+        {
+            this.createFloatingIcon(pixelX, pixelY - this.scene.TILE_SIZE * 1.2, '!', color, rings);
         }
     }
 
-    /**
-     * Fade out player highlights when leaving danger zone
-     */
-    private fadeOutPlayerHighlights() {
-        console.log("Fading out player highlights");
-        
-        if (this.playerOuterRing) {
+    //INFO: Move highlight to new position smoothly
+
+    private moveHighlightToPosition(targetPos: IPosition, color: number, rings: HighlightRings)
+    {
+        const pixelX = targetPos.x * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
+        const pixelY = targetPos.y * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
+
+        //INFO: Animate rings
+        [rings.outer, rings.inner].forEach(ring =>
+        {
+            if (ring)
+            {
+                this.scene.tweens.add({
+                    targets: ring,
+                    x: pixelX,
+                    y: pixelY,
+                    duration: 200,
+                    ease: 'Cubic.easeOut'
+                });
+            }
+        });
+
+        //INFO: Move floating icon
+        if (rings.floatingIcon)
+        {
             this.scene.tweens.add({
-                targets: this.playerOuterRing,
-                alpha: 0,
-                duration: 300,
-                ease: 'Cubic.easeOut',
-                onComplete: () => {
-                    if (this.playerOuterRing) {
-                        this.playerOuterRing.destroy();
-                        this.playerOuterRing = null;
-                    }
-                }
+                targets: rings.floatingIcon,
+                x: pixelX,
+                y: pixelY - this.scene.TILE_SIZE * 1.2,
+                duration: 200,
+                ease: 'Cubic.easeOut'
             });
         }
 
-        if (this.playerInnerRing) {
+        //INFO: Redraw core glow
+        this.drawCoreGlow(pixelX, pixelY, color);
+    }
+
+    //INFO: Fade out highlights when leaving range
+
+    private fadeOutHighlights(rings: HighlightRings, includeWarning: boolean)
+    {
+        const fadeTarget = (target: any, callback?: () => void) =>
+        {
+            if (!target) return;
             this.scene.tweens.add({
-                targets: this.playerInnerRing,
+                targets: target,
                 alpha: 0,
                 duration: 300,
                 ease: 'Cubic.easeOut',
-                onComplete: () => {
-                    if (this.playerInnerRing) {
-                        this.playerInnerRing.destroy();
-                        this.playerInnerRing = null;
-                    }
+                onComplete: () =>
+                {
+                    target.destroy();
+                    if (callback) callback();
                 }
             });
-        }
+        };
 
-        if (this.playerFloatingIcon) {
-            this.scene.tweens.add({
-                targets: this.playerFloatingIcon,
-                alpha: 0,
-                duration: 300,
-                ease: 'Cubic.easeOut',
-                onComplete: () => {
-                    if (this.playerFloatingIcon) {
-                        this.playerFloatingIcon.destroy();
-                        this.playerFloatingIcon = null;
-                    }
-                }
-            });
-        }
+        fadeTarget(rings.outer, () => rings.outer = null);
+        fadeTarget(rings.inner, () => rings.inner = null);
+        fadeTarget(rings.floatingIcon, () => rings.floatingIcon = null);
 
-        if (this.targetHighlight) {
-            this.targetHighlight.clear();
-        }
+        if (this.targetHighlight) this.targetHighlight.clear();
 
-        if (this.warningIndicator) {
+        if (includeWarning && this.warningIndicator)
+        {
             this.scene.tweens.add({
                 targets: this.warningIndicator,
                 alpha: 0,
                 scale: 0,
                 duration: 300,
                 ease: 'Back.easeIn',
-                onComplete: () => {
-                    if (this.warningIndicator) {
+                onComplete: () =>
+                {
+                    if (this.warningIndicator)
+                    {
                         this.warningIndicator.destroy();
                         this.warningIndicator = null;
                     }
@@ -678,87 +499,29 @@ export default class HighlightManager {
         }
     }
 
-    /**
-     * Fade out agent highlights when leaving target lock
-     */
-    private fadeOutAgentHighlights() {
-        console.log("Fading out agent highlights");
-        
-        if (this.agentOuterRing) {
-            this.scene.tweens.add({
-                targets: this.agentOuterRing,
-                alpha: 0,
-                duration: 300,
-                ease: 'Cubic.easeOut',
-                onComplete: () => {
-                    if (this.agentOuterRing) {
-                        this.agentOuterRing.destroy();
-                        this.agentOuterRing = null;
-                    }
-                }
-            });
-        }
+    //INFO: Highlight attack range tiles
 
-        if (this.agentInnerRing) {
-            this.scene.tweens.add({
-                targets: this.agentInnerRing,
-                alpha: 0,
-                duration: 300,
-                ease: 'Cubic.easeOut',
-                onComplete: () => {
-                    if (this.agentInnerRing) {
-                        this.agentInnerRing.destroy();
-                        this.agentInnerRing = null;
-                    }
-                }
-            });
-        }
-
-        if (this.targetHighlight) {
-            this.targetHighlight.clear();
-        }
-    }
-
-    /**
-     * Highlight attack range tiles - very subtle
-     */
-    private highlightRangeTiles(
-        pos: IPosition,
-        direction: Direction | string,
-        fireRange: number,
-        color: number
-    ) {
+    private highlightRangeTiles(pos: IPosition, direction: Direction | string, fireRange: number, color: number)
+    {
         const tiles = this.getAttackRangeTiles(pos, direction, fireRange);
-
         if (!this.attackRangeGraphics) return;
 
-        tiles.forEach((tile, index) => {
+        tiles.forEach((tile, index) =>
+        {
             const pixelX = tile.x * this.scene.TILE_SIZE;
             const pixelY = tile.y * this.scene.TILE_SIZE;
-
-            // Very subtle alpha - barely visible
             const alpha = 0.12 - (index * 0.02);
 
-            // Just a subtle tint on the tile
+            //INFO: Subtle tint
             this.attackRangeGraphics!.fillStyle(color, alpha);
-            this.attackRangeGraphics!.fillRect(
-                pixelX + 1,
-                pixelY + 1,
-                this.scene.TILE_SIZE - 2,
-                this.scene.TILE_SIZE - 2
-            );
+            this.attackRangeGraphics!.fillRect(pixelX + 1, pixelY + 1, this.scene.TILE_SIZE - 2, this.scene.TILE_SIZE - 2);
 
-            // Very thin border
+            //INFO: Thin border
             this.attackRangeGraphics!.lineStyle(1, color, alpha + 0.1);
-            this.attackRangeGraphics!.strokeRect(
-                pixelX + 1,
-                pixelY + 1,
-                this.scene.TILE_SIZE - 2,
-                this.scene.TILE_SIZE - 2
-            );
+            this.attackRangeGraphics!.strokeRect(pixelX + 1, pixelY + 1, this.scene.TILE_SIZE - 2, this.scene.TILE_SIZE - 2);
         });
 
-        // Very slow, gentle pulsing
+        //INFO: Pulsing animation
         this.scene.tweens.add({
             targets: this.attackRangeGraphics,
             alpha: 0.5,
@@ -769,72 +532,26 @@ export default class HighlightManager {
         });
     }
 
-    /**
-     * Cleanup method
-     */
-    public destroy() {
-        // Clean up all player graphics
-        if (this.playerOuterRing) {
-            this.playerOuterRing.destroy();
-            this.playerOuterRing = null;
-        }
-        if (this.playerInnerRing) {
-            this.playerInnerRing.destroy();
-            this.playerInnerRing = null;
-        }
-        if (this.playerFloatingIcon) {
-            this.playerFloatingIcon.destroy();
-            this.playerFloatingIcon = null;
-        }
-        // Clean up all agent graphics
-        if (this.agentOuterRing) {
-            this.agentOuterRing.destroy();
-            this.agentOuterRing = null;
-        }
-        if (this.agentInnerRing) {
-            this.agentInnerRing.destroy();
-            this.agentInnerRing = null;
-        }
-        this.clearHighlights();
-    }
+    //INFO: Draw directional arrows showing attack direction
 
-    /**
-     * Draw directional arrows showing attack direction
-     */
     private drawDirectionArrows(
         pos: IPosition,
         direction: Direction | string,
         fireRange: number,
-        color: number
-    ) {
-        const dir = (typeof direction === 'string' ? direction.toLowerCase() : direction) as Direction;
-        
-        for (let i = 1; i <= fireRange; i++) {
+        color: number,
+        arrowArray: Phaser.GameObjects.Graphics[]
+    )
+    {
+        const dir = this.normalizeDirection(direction);
+        const delta = DIR_DELTA[dir];
+
+        for (let i = 1; i <= fireRange; i++)
+        {
             const arrow = this.scene.add.graphics();
-            let arrowX = pos.x * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
-            let arrowY = pos.y * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
-            let rotation = 0;
+            const arrowX = (pos.x + delta.dx * i) * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
+            const arrowY = (pos.y + delta.dy * i) * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
 
-            switch (dir) {
-                case Direction.NORTH:
-                    arrowY -= i * this.scene.TILE_SIZE;
-                    rotation = -Math.PI / 2;
-                    break;
-                case Direction.SOUTH:
-                    arrowY += i * this.scene.TILE_SIZE;
-                    rotation = Math.PI / 2;
-                    break;
-                case Direction.WEST:
-                    arrowX -= i * this.scene.TILE_SIZE;
-                    rotation = Math.PI;
-                    break;
-                case Direction.EAST:
-                    arrowX += i * this.scene.TILE_SIZE;
-                    rotation = 0;
-                    break;
-            }
-
-            // Draw small arrow
+            //INFO: Draw arrow
             arrow.lineStyle(2, color, 0.4 - (i * 0.08));
             arrow.beginPath();
             arrow.moveTo(-6, 0);
@@ -843,11 +560,11 @@ export default class HighlightManager {
             arrow.moveTo(0, 0);
             arrow.lineTo(-3, 3);
             arrow.strokePath();
-            
-            arrow.setPosition(arrowX, arrowY);
-            arrow.setRotation(rotation);
 
-            // Animate arrow forward
+            arrow.setPosition(arrowX, arrowY);
+            arrow.setRotation(delta.rotation);
+
+            //INFO: Animate
             this.scene.tweens.add({
                 targets: arrow,
                 alpha: 0.2,
@@ -858,20 +575,18 @@ export default class HighlightManager {
                 delay: i * 100
             });
 
-            this.directionArrows.push(arrow);
+            arrowArray.push(arrow);
         }
     }
 
-    /**
-     * Create floating icon above target
-     */
-    private createFloatingIcon(x: number, y: number, icon: string, color: number) {
-        // Destroy old icon if exists
-        if (this.playerFloatingIcon) {
-            this.playerFloatingIcon.destroy();
-        }
+    //INFO: Create floating icon above target
 
-        this.playerFloatingIcon = this.scene.add.text(x, y, icon, {
+    private createFloatingIcon(x: number, y: number, icon: string, color: number, rings: HighlightRings)
+    {
+        if (rings.floatingIcon) rings.floatingIcon.destroy();
+
+        rings.floatingIcon = this.scene.add.text(x, y, icon,
+        {
             fontSize: '16px',
             color: '#' + color.toString(16).padStart(6, '0'),
             fontStyle: 'bold',
@@ -879,9 +594,9 @@ export default class HighlightManager {
             strokeThickness: 3
         }).setOrigin(0.5);
 
-        // Float up and down
+        //INFO: Float animation
         this.scene.tweens.add({
-            targets: this.playerFloatingIcon,
+            targets: rings.floatingIcon,
             y: y - 8,
             duration: 800,
             yoyo: true,
@@ -890,24 +605,25 @@ export default class HighlightManager {
         });
     }
 
-    /**
-     * Create corner warning indicator
-     */
-    private createWarningIndicator() {
+    //INFO: Create corner warning indicator
+
+    private createWarningIndicator()
+    {
         const warningX = this.scene.cameras.main.width - 60;
         const warningY = 60;
 
         this.warningIndicator = this.scene.add.container(warningX, warningY);
 
-        // Warning circle
+        //INFO: Warning circle
         const circle = this.scene.add.graphics();
         circle.lineStyle(3, 0xff6666, 0.8);
         circle.strokeCircle(0, 0, 20);
         circle.fillStyle(0xff6666, 0.2);
         circle.fillCircle(0, 0, 20);
 
-        // Exclamation mark
-        const exclamation = this.scene.add.text(0, 0, '!', {
+        //INFO: Exclamation mark
+        const exclamation = this.scene.add.text(0, 0, '!',
+        {
             fontSize: '24px',
             color: '#ff6666',
             fontStyle: 'bold'
@@ -915,7 +631,7 @@ export default class HighlightManager {
 
         this.warningIndicator.add([circle, exclamation]);
 
-        // Pulse animation
+        //INFO: Pulse animation
         this.scene.tweens.add({
             targets: this.warningIndicator,
             scale: 1.2,
@@ -926,27 +642,10 @@ export default class HighlightManager {
         });
     }
 
-    /**
-     * Play warning sound when entering danger zone
-     */
-    private playWarningSound() {
-        // Use existing audio manager to play a subtle beep
-        // You can add a custom warning sound if needed
-        console.log("Warning: Player in danger!");
-    }
+    //INFO: Create subtle screen flash effect
 
-    /**
-     * Play target lock sound
-     */
-    private playTargetLockSound() {
-        // Use existing audio manager
-        console.log("Target locked!");
-    }
-
-    /**
-     * Create subtle screen flash effect
-     */
-    private createScreenFlash(color: number) {
+    private createScreenFlash(color: number)
+    {
         const flash = this.scene.add.graphics();
         flash.fillStyle(color, 0.15);
         flash.fillRect(0, 0, this.scene.cameras.main.width, this.scene.cameras.main.height);
@@ -960,62 +659,41 @@ export default class HighlightManager {
             onComplete: () => flash.destroy()
         });
 
-        // Subtle camera shake
+        //INFO: Subtle camera shake
         this.scene.cameras.main.shake(150, 0.002);
     }
 
-    /**
-     * Show fire range preview when hovering ATK button
-     */
-    public async showFireRangePreview() {
-        try {
+    //INFO: Show fire range preview when hovering ATK button
+
+    public async showFireRangePreview()
+    {
+        try
+        {
             const playerData = await this.scene.getPlayer();
             if (!playerData) return;
 
-            // Clear any existing preview
             this.hideFireRangePreview();
 
-            // Create graphics for preview
             this.fireRangePreviewGraphics = this.scene.add.graphics();
-            
-            // Use purple color for player's fire range preview (tech vibe)
-            const previewColor = 0x9370db; // Medium purple for player
-            
-            // Get tiles in fire range
-            const tiles = this.getAttackRangeTiles(
-                playerData.pos,
-                playerData.forth,
-                playerData.fireRange
-            );
+            const previewColor = 0x7132CA; //NOTE: Purple for player
 
-            // Draw preview tiles with stronger visibility
-            tiles.forEach((tile, index) => {
+            const tiles = this.getAttackRangeTiles(playerData.pos, playerData.forth, playerData.fireRange);
+
+            //INFO: Draw tiles
+            tiles.forEach((tile, index) =>
+            {
                 const pixelX = tile.x * this.scene.TILE_SIZE;
                 const pixelY = tile.y * this.scene.TILE_SIZE;
-
-                // Much stronger alpha for better visibility
                 const alpha = 0.5 - (index * 0.05);
 
-                // Fill with preview color
                 this.fireRangePreviewGraphics!.fillStyle(previewColor, alpha);
-                this.fireRangePreviewGraphics!.fillRect(
-                    pixelX + 2,
-                    pixelY + 2,
-                    this.scene.TILE_SIZE - 4,
-                    this.scene.TILE_SIZE - 4
-                );
+                this.fireRangePreviewGraphics!.fillRect(pixelX + 2, pixelY + 2, this.scene.TILE_SIZE - 4, this.scene.TILE_SIZE - 4);
 
-                // Brighter, thicker border for visibility
                 this.fireRangePreviewGraphics!.lineStyle(3, previewColor, alpha + 0.3);
-                this.fireRangePreviewGraphics!.strokeRect(
-                    pixelX + 2,
-                    pixelY + 2,
-                    this.scene.TILE_SIZE - 4,
-                    this.scene.TILE_SIZE - 4
-                );
+                this.fireRangePreviewGraphics!.strokeRect(pixelX + 2, pixelY + 2, this.scene.TILE_SIZE - 4, this.scene.TILE_SIZE - 4);
             });
 
-            // Pulsing animation for preview
+            //INFO: Pulsing animation
             this.scene.tweens.add({
                 targets: this.fireRangePreviewGraphics,
                 alpha: 0.7,
@@ -1025,94 +703,34 @@ export default class HighlightManager {
                 ease: 'Sine.easeInOut'
             });
 
-            // Draw preview arrows
-            this.drawFireRangePreviewArrows(
-                playerData.pos,
-                playerData.forth,
-                playerData.fireRange,
-                previewColor
-            );
+            //INFO: Draw arrows
+            this.drawDirectionArrows(playerData.pos, playerData.forth, playerData.fireRange, previewColor, this.fireRangePreviewArrows);
 
-        } catch (error) {
+        } catch (error)
+        {
             console.error("Error showing fire range preview:", error);
         }
     }
 
-    /**
-     * Hide fire range preview
-     */
-    public hideFireRangePreview() {
-        if (this.fireRangePreviewGraphics) {
-            this.fireRangePreviewGraphics.destroy();
-            this.fireRangePreviewGraphics = null;
-        }
+    //INFO: Hide fire range preview
 
+    public hideFireRangePreview()
+    {
+        this.fireRangePreviewGraphics = this.destroyGraphics(this.fireRangePreviewGraphics);
         this.fireRangePreviewArrows.forEach(arrow => arrow.destroy());
         this.fireRangePreviewArrows = [];
     }
 
-    /**
-     * Draw arrows for fire range preview
-     */
-    private drawFireRangePreviewArrows(
-        pos: IPosition,
-        direction: Direction | string,
-        fireRange: number,
-        color: number
-    ) {
-        const dir = (typeof direction === 'string' ? direction.toLowerCase() : direction) as Direction;
-        
-        for (let i = 1; i <= fireRange; i++) {
-            const arrow = this.scene.add.graphics();
-            let arrowX = pos.x * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
-            let arrowY = pos.y * this.scene.TILE_SIZE + this.scene.TILE_SIZE / 2;
-            let rotation = 0;
 
-            switch (dir) {
-                case Direction.NORTH:
-                    arrowY -= i * this.scene.TILE_SIZE;
-                    rotation = -Math.PI / 2;
-                    break;
-                case Direction.SOUTH:
-                    arrowY += i * this.scene.TILE_SIZE;
-                    rotation = Math.PI / 2;
-                    break;
-                case Direction.WEST:
-                    arrowX -= i * this.scene.TILE_SIZE;
-                    rotation = Math.PI;
-                    break;
-                case Direction.EAST:
-                    arrowX += i * this.scene.TILE_SIZE;
-                    rotation = 0;
-                    break;
-            }
+    //INFO: Cleanup method
 
-            // Draw arrow with preview color
-            arrow.lineStyle(2, color, 0.5);
-            arrow.beginPath();
-            arrow.moveTo(-8, 0);
-            arrow.lineTo(0, 0);
-            arrow.lineTo(-4, -4);
-            arrow.moveTo(0, 0);
-            arrow.lineTo(-4, 4);
-            arrow.strokePath();
-            
-            arrow.setPosition(arrowX, arrowY);
-            arrow.setRotation(rotation);
-
-            // Animate arrow
-            this.scene.tweens.add({
-                targets: arrow,
-                alpha: 0.3,
-                duration: 800 + (i * 150),
-                yoyo: true,
-                repeat: -1,
-                ease: 'Sine.easeInOut',
-                delay: i * 80
-            });
-
-            this.fireRangePreviewArrows.push(arrow);
-        }
+    public destroy()
+    {
+        this.playerRings.outer = this.destroyGraphics(this.playerRings.outer);
+        this.playerRings.inner = this.destroyGraphics(this.playerRings.inner);
+        this.playerRings.floatingIcon = this.destroyGraphics(this.playerRings.floatingIcon ?? null);
+        this.agentRings.outer = this.destroyGraphics(this.agentRings.outer);
+        this.agentRings.inner = this.destroyGraphics(this.agentRings.inner);
+        this.clearHighlights();
     }
-
 }

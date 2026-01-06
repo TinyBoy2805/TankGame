@@ -1,45 +1,43 @@
 import { Direction } from "./types/generalType";
 import type IHandleGameObject from "./types/generalType";
 
-
-
-
+    // ============================================
+    // === ---------------AGENT--------------- ===
+    // ============================================
 
 export default class Agent extends Phaser.GameObjects.Container implements IHandleGameObject
 {
-    private sprite: Phaser.GameObjects.Sprite;
-    private shadow: Phaser.GameObjects.Graphics;
-    
-    constructor(
-        scene: Phaser.Scene,
-        x: number = 0,
-        y: number = 0,
-    ) 
+    private sprite: Phaser.GameObjects.Sprite; //NOTE: agent sprite
+    private shadow: Phaser.GameObjects.Graphics; //NOTE: shadow under agent sprite
+
+    constructor(scene: Phaser.Scene, x: number = 0, y: number = 0)
     {
         super(scene, x, y);
-        
-        // Create shadow (ellipse under the agent)
+
+        //INFO: Create shadow (ellipse under the agent)
         this.shadow = scene.add.graphics();
         this.shadow.fillStyle(0x000000, 0.4);
-        this.shadow.fillEllipse(0, 6, 20, 8); // Offset down by 6px
+        this.shadow.fillEllipse(0, 6, 20, 8); //NOTE: Offset down by 6px
         this.add(this.shadow);
-        
-        // Create agent sprite
+
+        //INFO: Create agent sprite
         this.sprite = scene.add.sprite(0, 0, 'agent');
         this.add(this.sprite);
-        
-        scene.add.existing(this);
+
+        scene.add.existing(this); //NOTE: add to scene
     }
-    
-    // Expose sprite for AnimationManager
-    public getSprite(): Phaser.GameObjects.Sprite {
+
+
+    public getSprite(): Phaser.GameObjects.Sprite
+    {
         return this.sprite;
     }
 
+
+    //INFO: Change direction (N-E-W-S)
+
     handleRotationByDirection(direction: Direction): void
     {
-        // Assuming sprite asset initially faces NORTH (upward)
-        // If your sprite faces EAST by default, add -Math.PI/2 to all rotations
         switch(direction)
         {
             case Direction.NORTH:
@@ -60,30 +58,31 @@ export default class Agent extends Phaser.GameObjects.Container implements IHand
         }
     }
 
-    /**
-     * Flash effect when taking damage
-     */
+
+    //INFO: Flash effect when taking damage
+
     flashDamage(): void
     {
-        // Flash white/green
+        //INFO: color effect
         this.sprite.setTint(0x44ff44);
-        
+
         this.scene.tweens.add({
             targets: this.sprite,
             alpha: 0.3,
             duration: 100,
             yoyo: true,
             repeat: 2,
-            onComplete: () => {
+            onComplete: () =>
+            {
                 this.sprite.clearTint();
                 this.sprite.setAlpha(1);
             }
         });
 
-        // Small knockback shake
+        //INFO: Small knockback shake
         const originalX = this.x;
         const originalY = this.y;
-        
+
         this.scene.tweens.add({
             targets: this,
             x: originalX + Phaser.Math.Between(-3, 3),
@@ -91,7 +90,8 @@ export default class Agent extends Phaser.GameObjects.Container implements IHand
             duration: 50,
             yoyo: true,
             repeat: 2,
-            onComplete: () => {
+            onComplete: () =>
+            {
                 this.setPosition(originalX, originalY);
             }
         });

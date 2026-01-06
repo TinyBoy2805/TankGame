@@ -1,3 +1,8 @@
+export const size: {w: number, h: number} = {
+    w: window.innerWidth,
+    h: window.innerHeight
+}
+
 export interface IPlayer 
 {
     hp: number,
@@ -48,4 +53,9 @@ export enum Direction
 export enum Direction2
 {
     MOVE_LEFT, MOVE_RIGHT, MOVE_UP, MOVE_DOWN, FIRE, END
+}
+
+export enum ColorTheme
+{
+    
 }

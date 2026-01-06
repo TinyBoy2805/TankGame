@@ -2,41 +2,42 @@ import { Direction } from "./types/generalType";
 import type IHandleGameObject from "./types/generalType";
 
 
+    // ============================================
+    // === ---------------PLAYER--------------- ===
+    // ============================================
+
 export default class Player extends Phaser.GameObjects.Container implements IHandleGameObject
 { 
-    private sprite: Phaser.GameObjects.Sprite;
-    private shadow: Phaser.GameObjects.Graphics;
+    private sprite: Phaser.GameObjects.Sprite; //NOTE: player sprite
+    private shadow: Phaser.GameObjects.Graphics; //NOTE: shadow under player sprite
     
-    constructor(
-        scene: Phaser.Scene,
-        x: number = 0,
-        y: number = 0,
-    ) 
+    constructor(scene: Phaser.Scene, x: number = 0, y: number = 0) 
     {
         super(scene, x, y);
         
-        // Create shadow (ellipse under the player)
+        // INFO: Create shadow (ellipse under the player)
         this.shadow = scene.add.graphics();
         this.shadow.fillStyle(0x000000, 0.4);
-        this.shadow.fillEllipse(0, 6, 20, 8); // Offset down by 6px
+        this.shadow.fillEllipse(0, 6, 20, 8); //NOTE: Offset down by 6px
         this.add(this.shadow);
         
-        // Create player sprite
-        this.sprite = scene.add.sprite(0, 0, 'player');
+        // INFO: Create player sprite
+        this.sprite = scene.add.sprite(0, 0, 'player'); //NOTE: Key get from Preloader.ts
         this.add(this.sprite);
         
-        scene.add.existing(this);
+        scene.add.existing(this); //NOTE: add to scene
     }
     
-    // Expose sprite for AnimationManager
-    public getSprite(): Phaser.GameObjects.Sprite {
-        return this.sprite;
+    public getSprite(): Phaser.GameObjects.Sprite 
+    {
+        return this.sprite; //NOTE: player sprite
     }
 
-    handleRotationByDirection(direction: Direction): void
+    
+    //INFO: Change direction (N-E-W-S)
+
+    handleRotationByDirection(direction: Direction): void 
     {
-        // Assuming sprite asset initially faces NORTH (upward)
-        // If your sprite faces EAST by default, add -Math.PI/2 to all rotations
         switch(direction)
         {
             case Direction.NORTH:
@@ -57,12 +58,13 @@ export default class Player extends Phaser.GameObjects.Container implements IHan
         }
     }
 
-    /**
-     * Flash effect when taking damage
-     */
-    flashDamage(): void
+
+
+    //INFO: Flash effect when taking damage
+
+    flashDamage(): void 
     {
-        // Flash white/red
+        //INFO: color effect
         this.sprite.setTint(0xff4444);
         
         this.scene.tweens.add({
@@ -71,13 +73,13 @@ export default class Player extends Phaser.GameObjects.Container implements IHan
             duration: 100,
             yoyo: true,
             repeat: 2,
-            onComplete: () => {
+            onComplete: () => 
+            {
                 this.sprite.clearTint();
                 this.sprite.setAlpha(1);
             }
         });
 
-        // Small knockback shake
         const originalX = this.x;
         const originalY = this.y;
         
@@ -88,7 +90,8 @@ export default class Player extends Phaser.GameObjects.Container implements IHan
             duration: 50,
             yoyo: true,
             repeat: 2,
-            onComplete: () => {
+            onComplete: () => 
+            {
                 this.setPosition(originalX, originalY);
             }
         });
