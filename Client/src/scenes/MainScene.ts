@@ -51,10 +51,10 @@ export default class MainScene extends Phaser.Scene
 
         await this.highlightManager.highlightAttackRanges();
 
-        // Desert environmental effects
+        // Environmental effects
         const screenWidth = this.cameras.main.width;
         const screenHeight = this.cameras.main.height;
-        this.createSandstormEffect(screenWidth, screenHeight);
+        this.createSnowfallEffect(screenWidth, screenHeight);
         this.createTumbleweedEffect(screenWidth, screenHeight);
     }
 
@@ -423,25 +423,27 @@ export default class MainScene extends Phaser.Scene
     }
 
 
-    private createSandstormEffect(width: number, height: number)
+    private createSnowfallEffect(width: number, height: number)
     {
         if (!this.textures.exists('particle')) return;
 
-        const sandstormEmitter = this.add.particles(-20, 0, 'particle',
+        const snowEmitter = this.add.particles(0, -20, 'particle',
         {
-            x: { min: -20, max: 0 },
-            y: { min: 0, max: height },
-            speedX: { min: 30, max: 60 },
-            speedY: { min: -10, max: 10 },
-            scale: { min: 0.5, max: 1.2 },
-            alpha: { min: 0.4, max: 0.7 },
-            lifespan: 10000,
-            frequency: 150,
-            tint: 0xC9A872,
+            x: { min: -20, max: width + 20 },
+            y: { min: -20, max: 0 },
+            speedX: { min: -15, max: 15 },
+            speedY: { min: 50, max: 100 },
+            accelerationX: { min: -8, max: 8 },
+            scale: { min: 0.25, max: 0.9 },
+            alpha: { min: 0.5, max: 0.9 },
+            lifespan: 15000,
+            frequency: 100,
+            rotate: { min: 0, max: 360 },
+            tint: 0xEAF4FF,
             blendMode: 'NORMAL'
         });
 
-        sandstormEmitter.setDepth(5);
+        snowEmitter.setDepth(5);
     }
 
     private createTumbleweedEffect(width: number, height: number)

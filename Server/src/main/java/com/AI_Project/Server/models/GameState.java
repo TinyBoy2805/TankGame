@@ -121,12 +121,13 @@ public class GameState
     public double evaluateHeuristic()
     {
         double H = 0;
-        // === Weights theo priority ===
-        double healthBonus = 7;       // Survival
-        double combatBonus = 12;      // Win condition - HIGHEST PRIORITY NOW!
-        double apBonus = 0;           // Resource
-        double posBonus = 6.5;          // Positioning
-        double obstacleBonus = 3;     // Tactical
+        // === Trọng số cho các thành phần heuristic ===
+        // Mỗi thành phần đánh giá một khía cạnh khác nhau của trạng thái game
+        double healthBonus = 7;       // HP - sống còn
+        double combatBonus = 12;      // Combat - điều kiện thắng (ưu tiên cao nhất)
+        double apBonus = 0;           // AP - tắt vì đã xử lý ở combo level
+        double posBonus = 6.5;        // Vị trí - chiến thuật
+        double obstacleBonus = 5;     // Cover - tăng từ 3 vì quan trọng
 
         double h_health = healthBonus * health_score(this);
         double h_combat = combatBonus * combat_score(this);
@@ -134,17 +135,16 @@ public class GameState
         double h_pos = posBonus * pos_score(this);
         double h_obstacle = obstacleBonus * obstacle_score(this);
 
-        // === COMBO BONUS: Reward tactical action sequences ===
+        // === COMBO BONUS: thưởng khi đạt được vị trí bắn sau khi di chuyển ===
         double comboBonus = 0;
 
-        // Check if agent just did damage (successful fire)
         Player player = this.getPlayer();
         Agent agent = this.getAgent();
 
-        // Bonus for maintaining shooting position after moving
+        // Nếu sau khi di chuyển mà vào được tầm bắn thì tốt
         if (agent.isTargetInFireRange(player.getPos()))
         {
-            comboBonus += 300;  // Achieved firing position
+            comboBonus += 300;  // Đạt được vị trí có thể bắn
         }
 
         H = h_health + h_combat + h_ap + h_pos + h_obstacle + comboBonus;
@@ -163,65 +163,65 @@ public class GameState
         int playerHP = state.getPlayer().getHp();
         int agentHP = state.getAgent().getHp();
 
-        // === HP Differential (core) ===
+        // === HP Differential: chênh lệch HP giữa Agent và Player ===
         int hpDiff = agentHP - playerHP;
-        score += 15 * hpDiff;  // Increased weight - HP advantage is critical!
+        score += 15 * hpDiff;  // Mỗi điểm HP chênh lệch = 15 điểm score
 
 
-        // === Agent HP thresholds (gradual) ===
+        // === Đánh giá HP của Agent ===
         if (agentHP <= 20)
         {
-            score -= 800;  // Critical
+            score -= 800;  // Nguy kịch - sắp chết
         }
         else if (agentHP <= 30)
         {
-            score -= 400;  // LUẬT 4: Low HP warning
+            score -= 400;  // HP thấp - cần cẩn thận
         }
         else if (agentHP <= 50)
         {
-            score -= 100;  // Wounded
+            score -= 100;  // Bị thương
         }
         else if (agentHP >= 80)
         {
-            score += 300;  // Healthy - có thể aggressive
+            score += 300;  // Khỏe mạnh - có thể chơi aggressive
         }
 
 
-        // === Player HP thresholds (gradual) ===
+        // === Đánh giá HP của Player (target) ===
         if (playerHP <= 20)
         {
-            score += 1200;  // CRITICAL KILL OPPORTUNITY - increased!
+            score += 1200;  // CƠ HỘI GIẾT - ưu tiên cao!
         }
         else if (playerHP <= 40)
         {
-            score += 600;  // Target wounded - increased!
+            score += 600;  // Địch bị thương nặng
         }
         else if (playerHP <= 60)
         {
-            score += 300;  // Target weakened - increased!
+            score += 300;  // Địch yếu đi
         }
         else if (playerHP >= 80)
         {
-            score -= 200;  // Target strong
+            score -= 200;  // Địch còn khỏe
         }
 
-        // === DAMAGE DEALT BONUS ===
-        // Lower player HP = more damage dealt = better
+        // === Thưởng cho việc gây damage ===
+        // HP của player càng thấp = đã gây damage nhiều = tốt
         int maxHP = 100;
         int damageDone = maxHP - playerHP;
-        score += damageDone * 10;  // DOUBLED: Strongly reward actual damage dealt!
+        score += damageDone * 10;  // Mỗi điểm damage = 10 điểm
 
 
-        // === Special cases ===
-        // Lợi thế HP cực lớn
+        // === Các trường hợp đặc biệt ===
+        // Lợi thế HP rất lớn
         if (hpDiff >= 40)
         {
-            score += 500;  // Dominance - có thể aggressive
+            score += 500;  // Đang áp đảo - có thể aggressive
         }
-        // Bất lợi HP cực lớn
+        // Bất lợi HP rất lớn
         else if (hpDiff <= -40)
         {
-            score -= 600;  // Danger - cần defensive
+            score -= 600;  // Đang thua thiệt - cần defensive
         }
 
         return score;
@@ -238,118 +238,112 @@ public class GameState
 
         int distance = this.manhattanDistance(playerPos, agentPos);
 
-        // === Invalid state ===
+        // === Invalid state - hai nhân vật chồng lên nhau ===
         if (distance == 0)
         {
-            return -10000;  // Collision!
+            return -10000;  // Không hợp lệ!
         }
 
-        // === BOUNDARY PENALTY: Không đi ra rìa map ===
+        // === BOUNDARY PENALTY: tránh đi ra rìa map ===
         int x = agentPos.getX();
         int y = agentPos.getY();
         int mapSize = 20;
 
         // Tính khoảng cách đến rìa gần nhất
         int distToEdge = Math.min(
-            Math.min(x, mapSize - 1 - x),  // Distance to left/right edge
-            Math.min(y, mapSize - 1 - y)   // Distance to top/bottom edge
+            Math.min(x, mapSize - 1 - x),  // Khoảng cách đến rìa trái/phải
+            Math.min(y, mapSize - 1 - y)   // Khoảng cách đến rìa trên/dưới
         );
 
-        // Penalty nặng khi ở rìa
+        // Phạt khi ở gần rìa (dễ bị kẹt, ít lựa chọn di chuyển)
         if (distToEdge == 0)
         {
-            score -= 1500;  // Ở sát rìa = RẤT TỆ
+            score -= 1500;  // Ở sát rìa - rất tệ
         }
         else if (distToEdge == 1)
         {
-            score -= 800;   // Gần rìa = TỆ
+            score -= 800;   // Gần rìa - tệ
         }
         else if (distToEdge == 2)
         {
-            score -= 300;   // Khá gần rìa
+            score -= 300;   // Hơi gần rìa
         }
 
-        // Bonus khi ở center map (tactical advantage)
+        // Thưởng khi ở gần trung tâm map (lợi thế chiến thuật, nhiều lựa chọn)
         int centerX = mapSize / 2;
         int centerY = mapSize / 2;
         int distToCenter = Math.abs(x - centerX) + Math.abs(y - centerY);
 
         if (distToCenter <= 5)
         {
-            score += 2000;  // Near center = good tactical position
+            score += 2000;  // Gần trung tâm = vị trí tốt
         }
 
 
-        // === LUẬT 4: HP < 30 → prioritize distance ===
+        // === Khi HP thấp < 30: ưu tiên giữ khoảng cách an toàn ===
         if (agentHP < 30)
         {
-            // Cần giữ khoảng cách an toàn (xa hơn fire range)
+            // Cần giữ xa player hơn tầm bắn để tránh bị phản công
             if (distance >= 5 && distance <= 7)
             {
-                score += 800;  // Safe distance
+                score += 800;  // Khoảng cách an toàn
             }
             else if (distance >= 4 && distance < 5)
             {
-                score += 400;  // OK distance
+                score += 400;  // Cũng OK
             }
             else if (distance < 4)
             {
-                score -= 500;  // TOO CLOSE - nguy hiểm!
+                score -= 500;  // Quá gần - nguy hiểm!
             }
             else if (distance > 7)
             {
-                score -= 200;  // Quá xa nhưng chấp nhận được (sống còn)
+                score -= 200;  // Hơi xa nhưng chấp nhận được (sống còn quan trọng hơn)
             }
         }
-        // === Normal HP: optimal combat distance ===
+        // === Khi HP bình thường: tối ưu khoảng cách để combat ===
         else
         {
-            // LUẬT MỚI: Khoảng cách tối ưu = 3 (tầm bắn tối đa)
-            // Không được quá gần (< 3) và không được quá xa (> 3)
+            // Khoảng cách lý tưởng = 3 (bằng tầm bắn tối đa)
+            // Đứng đúng tầm bắn = có thể tấn công mà không quá gần
 
-            if (distance == this.rangeLimit)  // Distance = 3
+            if (distance == this.rangeLimit)  // distance = 3
             {
-                score += 2000;  // PERFECT! Sweet spot - tăng mạnh từ 800
+                score += 2000;  // Hoàn hảo! Đúng tầm bắn
             }
-            else if (distance == this.rangeLimit - 1)  // Distance = 2
+            else if (distance >= 1 && distance <= 2)  // distance = 1 hoặc 2
             {
-                score += 800;  // OK nhưng hơi gần, khuyến khích lùi ra
+                score += 500;  // Cũng OK - vẫn bắn được nhưng hơi gần
             }
-            else if (distance == this.rangeLimit + 1)  // Distance = 4
+            else if (distance == this.rangeLimit + 1)  // distance = 4
             {
-                score -= 1500;  // Hơi xa - penalty nặng để khuyến khích tiến vào
+                score -= 500;  // Hơi xa - giảm từ -1500 vì penalty cũ quá nặng
             }
-            else if (distance == 1)
+            else if (distance >= 5 && distance <= 7)  // distance 5-7
             {
-                score -= 2000;  // QUÁ GẦN - RẤT NGUY HIỂM! Tăng penalty từ -300
+                score -= 800 - (distance - 4) * 100;  // Xa dần - phạt tăng dần
             }
-            else if (distance > this.rangeLimit + 1 && distance <= this.rangeLimit + 3)
+            else if (distance > 7)  // distance > 7
             {
-                score -= 3500;  // Xa - penalty rất nặng (tăng từ 2500)
-                score -= (distance - this.rangeLimit) * 900;  // Penalty tăng theo distance (tăng từ 600)
-            }
-            else if (distance > this.rangeLimit + 3)
-            {
-                score -= 6000;  // QUÁ XA - EXTREME penalty (tăng từ 4000)
-                score -= (distance - this.rangeLimit) * 1200;  // Penalty cực nặng (tăng từ 800)
-
-                // CRITICAL: Nếu quá xa và HP đang advantage → push harder
+                score -= 2000;  // Quá xa - giảm từ -6000 vì penalty cũ quá nặng
+                
+                // Nếu HP đang advantage thì phạt thêm (đừng để địch chạy thoát)
                 if (agentHP > playerHP + 20)
                 {
-                    score -= 3000;  // Tăng từ 2000 - Don't let player escape!
+                    score -= 1000;  // Đang thắng thế mà để xa quá
                 }
             }
 
-            // === ALIGNMENT BONUS: Reward being on same row/column ===
-            // Giúp Agent dễ bắn hơn (không cần xoay nhiều)
+            // === Thưởng khi ở cùng hàng/cột với player ===
+            // Cùng trục = dễ bắn hơn (không cần xoay nhiều)
             boolean onSameAxis = (playerPos.getX() == agentPos.getX()) || (playerPos.getY() == agentPos.getY());
             if (onSameAxis && distance == this.rangeLimit)
             {
-                score += 1000;  // PERFECT POSITION: đúng distance và đúng trục
+                score += 1000;  // Vị trí hoàn hảo: đúng distance và đúng trục
             }
             else if (onSameAxis && distance < this.rangeLimit + 2)
             {
-                score += 400;  // On same axis - có thể bắn được
+                score += 400;  // Cùng trục - có thể bắn được
             }
         }
 
@@ -456,14 +450,14 @@ public class GameState
         boolean playerCanShoot = player.isTargetInFireRange(agentPos);
 
 
-        // === TACTICAL: Check if agent CAN position to shoot ===
+        // === Kiểm tra xem có thể di chuyển + bắn trong lượt này không ===
         boolean canPositionToShoot = false;
         int movesNeeded = 0;
 
         if (!agentCanShoot && agentAP >= ActionCost.MOVE.cost + ActionCost.FIRE.cost)
         {
-            // Check if agent can move to shooting position
-            // Simplified: check if on same row/column and within movement range
+            // Kiểm tra xem có thể di chuyển đến vị trí bắn được không
+            // Đơn giản: kiểm tra cùng hàng/cột và trong tầm di chuyển
             int distance = manhattanDistance(agentPos, playerPos);
 
             if (isSameRow(agentPos, playerPos) || isSameColumn(agentPos, playerPos))
@@ -476,14 +470,14 @@ public class GameState
             }
         }
 
-        // Bonus for being able to setup shot
+        // Thưởng khi có thể setup và bắn trong cùng lượt
         if (canPositionToShoot)
         {
-            score += 400;  // Can move + shoot this turn!
+            score += 400;  // Có thể di chuyển + bắn trong lượt này!
 
             if (movesNeeded <= 1)
             {
-                score += 300;  // Very close to shooting position
+                score += 300;  // Rất gần vị trí bắn
             }
         }
 
@@ -491,12 +485,11 @@ public class GameState
         // === Agent có thể bắn ===
         if (agentCanShoot)
         {
-            score += 500;  // Good position
+            score += 500;  // Vị trí tốt
 
-            // LUẬT 1: BUỘC phải bắn khi đủ điều kiện VÀ line of sight clear
             if (agentAP >= ActionCost.FIRE.cost)
             {
-                // Kiểm tra line of sight trước
+                // Kiểm tra line of sight có bị chặn không
                 boolean lineOfSightClear = true;
                 Position[] obstacles = this.map.getTerrain();
                 for (Position obstacle : obstacles)
@@ -510,128 +503,131 @@ public class GameState
 
                 if (lineOfSightClear)
                 {
-                    score += 2000;  // Tăng từ 1000: CAN SHOOT AND LINE CLEAR - VERY HIGH PRIORITY!
+                    score += 2000;  // Có thể bắn và line clear - ưu tiên RẤT CAO!
 
-                    // Evaluate shot quality
+                    // Đánh giá chất lượng shot
                     int shotQuality = evaluateShotQuality(state, agentPos, playerPos);
                     score += shotQuality;
 
-                    // Finish kill bonus
-                    if (playerHP <= 30 && shotQuality > 0)
+                    // === CƠ HỘI GIẾT: Ưu tiên cực cao khi player HP thấp ===
+                    if (playerHP <= 20 && shotQuality > 0)
                     {
-                        score += 1200;  // KILL OPPORTUNITY!
+                        score += 5000;  // FINISH HIM! - tăng mạnh từ 1200
+                    }
+                    else if (playerHP <= 30 && agentAP >= ActionCost.FIRE.cost * 2)
+                    {
+                        score += 3000;  // Có thể bắn 2 phát để giết - mới thêm
                     }
                     else if (playerHP <= 50 && shotQuality > 0)
                     {
-                        score += 600;  // Target wounded
+                        score += 600;  // Địch bị thương
                     }
 
-                    // === MULTI-SHOT BONUS: Reward USING AP for shots ===
-                    // LOW AP after shooting = GOOD (used AP to attack)
+                    // === MULTI-SHOT BONUS: thưởng khi dùng hết AP để bắn ===
+                    // AP thấp sau khi bắn = TỐT (đã dùng AP để tấn công)
                     if (agentAP <= 1 && playerHP < 100)
                     {
-                        score += 1500;  // Used almost all AP to shoot - EXCELLENT!
+                        score += 1500;  // Đã dùng gần hết AP để bắn!
                     }
                     else if (agentAP >= ActionCost.FIRE.cost * 2)
                     {
-                        score += 600;  // Can shoot TWICE - good potential
+                        score += 600;  // Có thể bắn 2 phát
 
-                        // Extra bonus if player is wounded (finish them!)
+                        // Bonus thêm nếu player yếu (cơ hội double tap)
                         if (playerHP <= 50)
                         {
-                            score += 400;  // Double tap opportunity!
+                            score += 400;  // Cơ hội bắn 2 phát để kết liễu!
                         }
                     }
 
-                    // AP advantage
+                    // Lợi thế AP
                     if (agentAP > playerAP + 1)
                     {
-                        score += 300;  // Có thể bắn nhiều lần
+                        score += 300;  // Có thể bắn nhiều hơn địch
                     }
                 }
                 else
                 {
-                    // Line of sight BỊ CHẶN - KHÔNG ĐƯỢC BẮN!
-                    score -= 2000;  // HEAVY PENALTY - đừng bắn vào tường!
+                    // Line of sight bị chặn - KHÔNG ĐƯỢC BẮN!
+                    score -= 2000;  // Phạt nặng - đừng bắn vào tường!
                 }
             }
             else
             {
-                // Trong tầm bắn NHƯNG không đủ AP
-                // Vi phạm LUẬT 3!
-                score -= 700;  // BAD - wasted position
+                // Trong tầm bắn nhưng không đủ AP - lãng phí vị trí
+                score -= 700;  // Tệ - nên giữ AP để bắn
             }
         }
         else
         {
-            // === NOT in fire range - evaluate positioning ===
+            // === Chưa vào tầm bắn - đánh giá positioning ===
             int distance = manhattanDistance(agentPos, playerPos);
 
-            // Penalty for being far without ability to shoot
+            // Phạt khi quá xa mà không có khả năng bắn
             if (distance > GameProperty.FIRE_RANGE.value + 3)
             {
-                score -= 300;  // Too far from combat
+                score -= 300;  // Quá xa khỏi combat
             }
 
-            // Bonus for moving toward shooting alignment
+            // Thưởng khi di chuyển về hướng có thể bắn
             if (isSameRow(agentPos, playerPos) || isSameColumn(agentPos, playerPos))
             {
-                score += 200;  // On same axis - can potentially shoot next turn
+                score += 200;  // Cùng trục - có thể bắn lượt sau
             }
         }
 
 
-        // === Player có thể bắn lại ===
+        // === Player có thể bắn lại Agent ===
         if (playerCanShoot)
         {
-            score -= 200;  // Giảm từ 300: Danger (base penalty)
+            score -= 200;  // Nguy hiểm (base penalty)
 
             if (playerAP >= ActionCost.FIRE.cost)
             {
-                score -= 300;  // Giảm từ 400: Can be shot
+                score -= 300;  // Có thể bị bắn
 
-                // LUẬT 4: HP < 30 trong tầm địch = NGUY HIỂM
+                // Khi HP thấp mà trong tầm địch = RẤT NGUY HIỂM
                 if (agentHP < 30)
                 {
-                    score -= 800;  // CRITICAL DANGER - giữ nguyên
+                    score -= 800;  // Nguy kịch!
                 }
                 else if (agentHP < 50)
                 {
-                    score -= 200;  // Giảm từ 300
+                    score -= 200;  // Hơi nguy
                 }
 
-                // Player có AP advantage
+                // Player có nhiều AP hơn
                 if (playerAP > agentAP)
                 {
-                    score -= 300;  // Giảm từ 400: Enemy có thể bắn trước
+                    score -= 300;  // Địch có thể bắn nhiều hơn
                 }
             }
         }
 
 
-        // === Mutual fire range (cả 2 đều có thể bắn) ===
+        // === Cả hai đều có thể bắn nhau (mutual fire range) ===
         if (agentCanShoot && playerCanShoot)
         {
-            // Trade scenario - xét HP differential
+            // Trade scenario - xét chênh lệch HP
             int hpDiff = agentHP - playerHP;
 
             if (hpDiff > 30)
             {
-                score += 500;  // Tăng từ 300: Có thể trade vì HP advantage
+                score += 500;  // Có thể trade vì HP advantage lớn
             }
             else if (hpDiff > 10)
             {
-                score += 200;  // Thêm: Slight HP advantage - acceptable trade
+                score += 200;  // HP hơn một chút - trade chấp nhận được
             }
             else if (hpDiff < -20)
             {
-                score -= 400;  // Không nên trade
+                score -= 400;  // HP thua - không nên trade
             }
 
-            // AGGRESSIVE: Nếu HP healthy, ưu tiên combat hơn
+            // Nếu HP khỏe thì aggressive hơn
             if (agentHP > 60 && agentAP >= playerAP)
             {
-                score += 400;  // PUSH FOR COMBAT!
+                score += 400;  // Lao vào combat!
             }
         }
 

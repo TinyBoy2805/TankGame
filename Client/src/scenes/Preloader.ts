@@ -52,8 +52,7 @@ export default class Preloader extends Phaser.Scene
           this.load.image('agent', '/imgs/agent.png')
           this.load.image('bullet', '/imgs/bullet.png')
 
-          // Create particle texture programmatically for impact effects
-          //sand effect
+          // Create particle texture programmatically for impact and snow effects
           const graphics = this.add.graphics();
           graphics.fillStyle(0xffffff, 1); //color fill
           graphics.fillCircle(4, 4, 4); // pos(x,y) + radius

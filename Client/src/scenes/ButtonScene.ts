@@ -35,34 +35,34 @@ export default class ButtonScene extends Phaser.Scene
         const x = 0;
         const y = 0;
 
-        //INFO: Desert theme - sandy, dusty, ancient
+        //INFO: Christmas theme - evergreen, snow, festive red and gold
         const bg = this.add.graphics();
 
-        //INFO: Main background - warm sandy tan
-        bg.fillStyle(0xC19A6B, 1);  //NOTE: Desert sand
+        //INFO: Main background - deep pine green
+        bg.fillStyle(0x14532D, 1);
         bg.fillRect(x, y, width, height);
 
-        //INFO: Add dusty sand texture
+        //INFO: Add snowy texture
         for (let i = 0; i < 40; i++)
         {
             const dustX = x + Math.random() * width;
             const dustY = y + Math.random() * height;
             const dustSize = Math.random() * 2.5 + 1;
-            bg.fillStyle(0xAD8B5C, Math.random() * 0.25 + 0.15);
+            bg.fillStyle(0xFFFFFF, Math.random() * 0.3 + 0.15);
             bg.fillCircle(dustX, dustY, dustSize);
         }
 
-        //INFO: Weathered border - dark brown
-        bg.lineStyle(5, 0x8B6F47, 1);
+        //INFO: Festive red outer border
+        bg.lineStyle(5, 0xB91C1C, 1);
         bg.strokeRect(x, y, width, height);
 
-        //INFO: Inner faded border
-        bg.lineStyle(3, 0x9B7653, 0.7);
+        //INFO: Golden inner border
+        bg.lineStyle(3, 0xFBBF24, 0.7);
         bg.strokeRect(x + 5, y + 5, width - 10, height - 10);
 
-        //INFO: Ancient corner markings - faded symbols
+        //INFO: Golden corner ornaments
         const cornerSize = 12;
-        const cornerColor = 0x6B4423;
+        const cornerColor = 0xFBBF24;
         const corners = [
             [x + 10, y + 10], [x + width - 10 - cornerSize, y + 10],
             [x + 10, y + height - 10 - cornerSize], [x + width - 10 - cornerSize, y + height - 10 - cornerSize]
@@ -79,10 +79,10 @@ export default class ButtonScene extends Phaser.Scene
         {
             fontFamily: 'Arial',
             fontSize: '22px',
-            color: '#4A3A28',
+            color: '#FFFFFF',
             fontStyle: 'bold',
-            stroke: '#D4A574',
-            strokeThickness: 3
+            stroke: '#7F1D1D',
+            strokeThickness: 4
         }).setOrigin(0.5);
 
         console.log('ButtonScene.create');
@@ -149,8 +149,8 @@ export default class ButtonScene extends Phaser.Scene
         {
             onClick: () => this.isPlayerTurn && mainScene.handleMovement("END"),
             fontSize: '16px',
-            textColor: '#4A3A28',
-            bgColor: 0xE8D4A0
+            textColor: '#FFFFFF',
+            bgColor: 0x166534
         });
 
         //INFO: RESTART button
@@ -159,8 +159,8 @@ export default class ButtonScene extends Phaser.Scene
         {
             onClick: () => this.handleRestart(),
             fontSize: '16px',
-            textColor: '#4A3A28',
-            bgColor: 0xD4A574
+            textColor: '#3B2A00',
+            bgColor: 0xD4AF37
         });
 
         //INFO: Listen to turn events

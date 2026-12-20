@@ -42,22 +42,22 @@ export default class CustomButton extends Phaser.GameObjects.Container
         this.buttonWidth = width;
         this.buttonHeight = height;
         
-        //INFO: Desert ancient colors - sandy, dusty tones
-        this.baseColor = options.bgColor ?? 0xC19A6B; //NOTE: Desert sand
-        this.hoverColor = 0xD4A574; //NOTE: Lighter sand on hover
+        //INFO: Christmas colors - festive red and gold
+        this.baseColor = options.bgColor ?? 0xB91C1C; //NOTE: Festive red
+        this.hoverColor = Phaser.Display.Color.ValueToColor(this.baseColor).lighten(15).color; //NOTE: Lighter shade on hover
         
-        const textColor = options.textColor ?? "#4A3A28"; //NOTE: Dark desert brown
+        const textColor = options.textColor ?? "#FFFFFF"; //NOTE: Snow white
         const fontSize = options.fontSize ?? "18px";
         const onClick = options.onClick ?? (() => {});
         const onPointerOver = options.onPointerOver ?? (() => {});
         const onPointerOut = options.onPointerOut ?? (() => {});
 
-        //INFO: Background with desert ancient style
+        //INFO: Background with Christmas style
         this.bg = scene.add.graphics();
         this.drawButton(this.baseColor, false);
         this.add(this.bg);
 
-        //INFO: Text label with desert style
+        //INFO: Text label with festive style
         if (text) 
         {
             this.label = scene.add.text(0, 0, text, 
@@ -66,7 +66,7 @@ export default class CustomButton extends Phaser.GameObjects.Container
                 color: textColor,
                 fontFamily: 'Arial',
                 fontStyle: 'bold',
-                stroke: '#E8D4A0',  //NOTE: Papyrus outline
+                stroke: '#7F1D1D',  //NOTE: Dark red outline
                 strokeThickness: 3
             });
             this.label.setOrigin(0.5);
@@ -142,8 +142,8 @@ export default class CustomButton extends Phaser.GameObjects.Container
     {
         this.bg.clear();
         
-        //INFO: Desert ancient style - weathered, dusty look
-        //INFO: Main background - sandy/clay color
+        //INFO: Christmas style - festive button
+        //INFO: Main background
         this.bg.fillStyle(color, 1);
         this.bg.fillRect(
             -this.buttonWidth/2, 
@@ -152,7 +152,7 @@ export default class CustomButton extends Phaser.GameObjects.Container
             this.buttonHeight
         );
         
-        //INFO: Dusty texture - light spots
+        //INFO: Subtle snow sparkle
         for (let i = 0; i < 5; i++) 
         {
             const dx = -this.buttonWidth/2 + Math.random() * this.buttonWidth;
@@ -162,7 +162,7 @@ export default class CustomButton extends Phaser.GameObjects.Container
             this.bg.fillCircle(dx, dy, 2);
         }
         
-        //INFO: Aged highlight on top
+        //INFO: Highlight on top
         this.bg.fillStyle(0xFFFFFF, 0.2);
         this.bg.fillRect(
             -this.buttonWidth/2 + 3, 
@@ -171,7 +171,7 @@ export default class CustomButton extends Phaser.GameObjects.Container
             2
         );
         
-        //INFO: Darker weathered bottom
+        //INFO: Darker bottom edge
         this.bg.fillStyle(0x000000, 0.15);
         this.bg.fillRect(
             -this.buttonWidth/2 + 3, 
@@ -180,10 +180,10 @@ export default class CustomButton extends Phaser.GameObjects.Container
             2
         );
         
-        //INFO: Worn border
-        //NOTE: faded brown
-        const borderColor = isHover ? 0xD4AF37 : 0x8B6F47;  //NOTE: Gold when hover, brown default
-        this.bg.lineStyle(3, borderColor, 0.8);
+        //INFO: Festive border
+        //NOTE: gold border, white when hover
+        const borderColor = isHover ? 0xFFFFFF : 0xFBBF24;
+        this.bg.lineStyle(3, borderColor, 0.9);
         this.bg.strokeRect(
             -this.buttonWidth/2, 
             -this.buttonHeight/2, 
@@ -191,10 +191,10 @@ export default class CustomButton extends Phaser.GameObjects.Container
             this.buttonHeight
         );
         
-        //INFO: Inner faded border for depth
+        //INFO: Inner border for depth
         if (isHover) 
         {
-            this.bg.lineStyle(2, 0xE8D4A0, 0.6);
+            this.bg.lineStyle(2, 0xFDE68A, 0.6);
             this.bg.strokeRect(
                 -this.buttonWidth/2 + 2, 
                 -this.buttonHeight/2 + 2, 

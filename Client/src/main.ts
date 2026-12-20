@@ -8,21 +8,21 @@ import GameOverScene from "./scenes/GameOverScene";
 import { size } from "./types/generalType";
 
 
- 
 
 
-const config: Phaser.Types.Core.GameConfig = 
+
+const config: Phaser.Types.Core.GameConfig =
 {
     type: Phaser.AUTO,
-    width: size.w, 
+    width: size.w,
     height: size.h,
-    backgroundColor: '#9c8e74',
-    parent: 'app', 
+    backgroundColor: '#09063f',
+    parent: 'app',
     scene: [Preloader, RootScene, MainScene, UIScene, ButtonScene, GameOverScene],
-    physics: 
+    physics:
     {
       default: 'arcade',
-      arcade: 
+      arcade:
       {
         debug: false,
         gravity: {x: 0, y: 0 }

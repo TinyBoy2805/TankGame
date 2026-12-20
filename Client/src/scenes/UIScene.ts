@@ -32,38 +32,37 @@ export default class UIScene extends Phaser.Scene
     {
         const padding = 20;
 
-        //INFO: Desert theme
-        //NOTE: sandy, dusty, ancient style
+        //INFO: Christmas theme
+        //NOTE: evergreen, snow, festive red and gold
         const bg = this.add.graphics();
 
         //INFO: Main background
-        //NOTE: warm sandy beige
-        bg.fillStyle(0xD4A574, 1);
+        //NOTE: deep pine green
+        bg.fillStyle(0x14532D, 1);
         bg.fillRect(0, 0, this.width, this.height);
 
-        //INFO: Add dusty texture with random sand spots
+        //INFO: Add snowy texture with random snowflakes
         for (let i = 0; i < 50; i++)
         {
             const dustX = Math.random() * this.width;
             const dustY = Math.random() * this.height;
             const dustSize = Math.random() * 3 + 1;
-            bg.fillStyle(0xC19A6B, Math.random() * 0.3 + 0.2);
+            bg.fillStyle(0xFFFFFF, Math.random() * 0.35 + 0.15);
             bg.fillCircle(dustX, dustY, dustSize);
         }
 
-        //INFO: Worn edges
-        //NOTE: darker brown
-        bg.lineStyle(5, 0x8B6F47, 1);
+        //INFO: Festive red outer border
+        bg.lineStyle(5, 0xB91C1C, 1);
         bg.strokeRect(0, 0, this.width, this.height);
 
-        //INFO: Inner worn border with faded effect
-        bg.lineStyle(3, 0x9B7653, 0.6);
+        //INFO: Golden inner border
+        bg.lineStyle(3, 0xFBBF24, 0.7);
         bg.strokeRect(5, 5, this.width - 10, this.height - 10);
 
-        //INFO: Ancient corner symbols
-        //NOTE: faded hieroglyphs style
+        //INFO: Golden corner ornaments
+        //NOTE: festive star-like accents
         const cornerSize = 12;
-        const cornerColor = 0x6B4423;
+        const cornerColor = 0xFBBF24;
         const corners = [
             [10, 10], [this.width - 10 - cornerSize, 10],
             [10, this.height - 10 - cornerSize], [this.width - 10 - cornerSize, this.height - 10 - cornerSize]
@@ -84,17 +83,16 @@ export default class UIScene extends Phaser.Scene
         const turnBgHeight = 50;
         const turnX = (this.width - turnBgWidth) / 2;
 
-        //INFO: Aged papyrus background
-        this.turnBg.fillStyle(0xE8D4A0, 1);
+        //INFO: Festive red banner background
+        this.turnBg.fillStyle(0x991B1B, 1);
         this.turnBg.fillRect(turnX, padding, turnBgWidth, turnBgHeight);
 
-        //INFO: Worn border
-        //NOTE: faded brown
-        this.turnBg.lineStyle(4, 0x8B6F47, 0.8);
+        //INFO: Golden border
+        this.turnBg.lineStyle(4, 0xFBBF24, 0.9);
         this.turnBg.strokeRect(turnX, padding, turnBgWidth, turnBgHeight);
 
-        //INFO: Inner aged border
-        this.turnBg.lineStyle(2, 0x6B4423, 0.5);
+        //INFO: Inner gold border
+        this.turnBg.lineStyle(2, 0xFDE68A, 0.6);
         this.turnBg.strokeRect(turnX + 4, padding + 4, turnBgWidth - 8, turnBgHeight - 8);
 
         //INFO: Turn text
@@ -103,7 +101,7 @@ export default class UIScene extends Phaser.Scene
             this.width / 2,
             padding + turnBgHeight / 2,
             'PLAYER TURN',
-            '#eb8b1eff',
+            '#FFFFFF',
             'bold 28px'
         ).setOrigin(0.5);
 
@@ -122,61 +120,61 @@ export default class UIScene extends Phaser.Scene
         // ============================================
         // ===           PLAYER SECTION             ===
         // ============================================
-        //NOTE: desert ancient style
-        this.playerLabel = this.makeText(barX, labelY+16, 'PLAYER', '#8B4513', 'bold 18px');
-        this.playerLabel.setStroke('#E8D4A0', 2);
+        //NOTE: festive Christmas style
+        this.playerLabel = this.makeText(barX, labelY+16, 'PLAYER', '#FFFFFF', 'bold 18px');
+        this.playerLabel.setStroke('#0B3B24', 2);
 
         //INFO: Player HP Bar
-        //NOTE: desert worn style
+        //NOTE: festive style
         this.playerHPBarBg = this.add.graphics();
 
         //INFO: Outer border
-        //NOTE: faded brown
-        this.playerHPBarBg.lineStyle(4, 0x8B6F47, 0.9);
+        //NOTE: golden border
+        this.playerHPBarBg.lineStyle(4, 0xFBBF24, 0.9);
         this.playerHPBarBg.strokeRect(barX, barY+16, barWidth, barHeight);
 
         //INFO: Inner background
-        //NOTE: sandy light
-        this.playerHPBarBg.fillStyle(0xF4E4C1, 1);
+        //NOTE: dark evergreen
+        this.playerHPBarBg.fillStyle(0x0B3B24, 1);
         this.playerHPBarBg.fillRect(barX + 4, barY + 4+16, barWidth - 8, barHeight - 8);
 
         this.playerHPBar = this.add.graphics();
 
         //INFO: Player AP
-        //NOTE: ancient symbols
-        this.playerAPText = this.makeText(barX, apY+16, 'AP: ★★★★★', '#8B6F47', "bold 18px");
-        this.playerAPText.setStroke('#E8D4A0', 2);
+        //NOTE: golden festive stars
+        this.playerAPText = this.makeText(barX, apY+16, 'AP: ★★★★★', '#FDE68A', "bold 18px");
+        this.playerAPText.setStroke('#0B3B24', 2);
         this.playerAPText.setLetterSpacing(7); //NOTE: Add spacing between stars
 
 
         // ============================================
         // ===            AGENT SECTION             ===
         // ============================================
-        //NOTE: desert ancient style
+        //NOTE: festive Christmas style
         const agentBarX = this.width - barWidth - 40;
-        this.agentLabel = this.makeText(agentBarX, labelY+16, 'AGENT', '#8B4513', 'bold 18px');
-        this.agentLabel.setStroke('#E8D4A0', 2);
+        this.agentLabel = this.makeText(agentBarX, labelY+16, 'AGENT', '#FFFFFF', 'bold 18px');
+        this.agentLabel.setStroke('#0B3B24', 2);
 
         //INFO: Agent HP Bar
-        //NOTE: desert worn style
+        //NOTE: festive style
         this.agentHPBarBg = this.add.graphics();
 
         //INFO: Outer border
-        //NOTE: faded brown
-        this.agentHPBarBg.lineStyle(4, 0x8B6F47, 0.9);
+        //NOTE: golden border
+        this.agentHPBarBg.lineStyle(4, 0xFBBF24, 0.9);
         this.agentHPBarBg.strokeRect(agentBarX, barY+16, barWidth, barHeight);
 
         //INFO: Inner background
-        //NOTE: sandy light
-        this.agentHPBarBg.fillStyle(0xF4E4C1, 1);
+        //NOTE: dark evergreen
+        this.agentHPBarBg.fillStyle(0x0B3B24, 1);
         this.agentHPBarBg.fillRect(agentBarX + 4, barY + 4+16, barWidth - 8, barHeight - 8);
 
         this.agentHPBar = this.add.graphics();
 
         //INFO: Agent AP
-        //NOTE: ancient symbols
-        this.agentAPText = this.makeText(agentBarX, apY+16, 'AP: ★★★★★', '#8B6F47', "bold 18px");
-        this.agentAPText.setStroke('#E8D4A0', 2);
+        //NOTE: golden festive stars
+        this.agentAPText = this.makeText(agentBarX, apY+16, 'AP: ★★★★★', '#FDE68A', "bold 18px");
+        this.agentAPText.setStroke('#0B3B24', 2);
         this.agentAPText.setLetterSpacing(7);
 
 
@@ -230,7 +228,7 @@ export default class UIScene extends Phaser.Scene
         const barHeight = 24;
 
         //INFO: Update HP bar
-        //NOTE: desert sand/gold color
+        //NOTE: festive gold color
         this.updateBar(this.playerHPBar, hp, maxHP, 0xD4AF37, barWidth, barHeight, barX, barY);
 
         //INFO: AP display with stars
@@ -248,8 +246,8 @@ export default class UIScene extends Phaser.Scene
         const barHeight = 24;
 
         //INFO: Update HP bar
-        //NOTE: desert terracotta/clay color
-        this.updateBar(this.agentHPBar, hp, maxHP, 0xB7410E, barWidth, barHeight, barX, barY);
+        //NOTE: festive red color
+        this.updateBar(this.agentHPBar, hp, maxHP, 0xDC2626, barWidth, barHeight, barX, barY);
 
         //INFO: AP display with stars
         this.agentAPText.setText('AP: ' + '★'.repeat(ap));
@@ -259,15 +257,15 @@ export default class UIScene extends Phaser.Scene
     {
         this.turnText.setText(turn);
 
-        //INFO: Desert theme
-        //NOTE: aged papyrus changes color slightly
+        //INFO: Christmas theme
+        //NOTE: festive red for player, evergreen for agent
         const isPlayerTurn = turn === "PLAYER TURN";
-        const bgColor = isPlayerTurn ? 0xE8D4A0 : 0xD4C5A0;
-        const borderColor = 0x8B6F47;
-        const innerColor = 0x6B4423;
+        const bgColor = isPlayerTurn ? 0x991B1B : 0x166534;
+        const borderColor = 0xFBBF24;
+        const innerColor = 0xFDE68A;
 
-        this.turnText.setColor('#4A3A28');
-        this.turnText.setStroke('#D4A574', 2);
+        this.turnText.setColor('#FFFFFF');
+        this.turnText.setStroke('#0B3B24', 2);
 
         //INFO: Redraw banner
         //NOTE: ancient papyrus style
@@ -317,7 +315,7 @@ export default class UIScene extends Phaser.Scene
         if (fillWidth > 0)
         {
             //INFO: Base HP fill
-            //NOTE: desert colors (gold/terracotta)
+            //NOTE: festive colors (gold/red)
             bar.fillStyle(color, 1);
             bar.fillRect(x + 4, y + 4+16, fillWidth, height - 8);
 
@@ -355,7 +353,7 @@ export default class UIScene extends Phaser.Scene
             fontFamily: 'Arial',
             fontSize: size,
             color: color,
-            stroke: '#D4A574',
+            stroke: '#0B3B24',
             strokeThickness: 10,
             letterSpacing: 1
         }).setScrollFactor(0);

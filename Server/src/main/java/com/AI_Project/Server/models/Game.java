@@ -21,6 +21,7 @@ public class Game
 
     private Player player;
     private Agent agent;
+    private Agent agent2;
     private Map map;
 
     private IState currentTurnState;

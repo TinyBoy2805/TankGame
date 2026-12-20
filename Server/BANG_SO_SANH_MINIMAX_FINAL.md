@@ -1,210 +1,117 @@
-# BẢNG SO SÁNH THUẬT TOÁN MINIMAX VÀ ALPHA-BETA PRUNING
+# BÁO CÁO SO SÁNH THUẬT TOÁN MINIMAX VÀ ALPHA-BETA PRUNING
+
+## 1. Giới thiệu
+
+Báo cáo này trình bày kết quả so sánh hiệu suất giữa thuật toán Minimax cơ bản và Alpha-Beta Pruning trong một game đấu theo lượt. Cả hai thuật toán được chạy trong cùng điều kiện để đảm bảo tính công bằng khi so sánh.
+
+**Điều kiện thí nghiệm:**
+- Độ sâu tìm kiếm (depth): 8
+- Map: 20x20 với các vật cản ngẫu nhiên
+- Vị trí bắt đầu: Player (5,5), Agent (14,14)
+- Cả hai thuật toán chạy trên cùng một trạng thái game ban đầu
 
 ---
 
-## 📊 1. SO SÁNH HIỆU SUẤT
+## 2. Kết quả thí nghiệm
 
-### Test Case: Depth = 8
+### 2.1. Bảng so sánh tổng quan
 
-| **Chỉ số** | **Minimax Standard** | **Alpha-Beta Pruning** | **Cải thiện** |
-|------------|---------------------|------------------------|---------------|
-| **Số nodes đánh giá** | 328,886 nodes | 13,841 nodes | **↓ 95.79%** |
-| **Số nhánh bị cắt** | 0 nhánh | 4,914 nhánh | N/A |
-| **Số combos bị bỏ qua** | 0 combos | 37,209 combos | N/A |
-| **Tỷ lệ pruning** | 0% | 72.89% | N/A |
-| **Thời gian thực thi** | 872 ms | 43 ms | **↓ 95.07%** |
-| **Tốc độ xử lý** | 377,162 nodes/giây | 321,883 nodes/giây | -14.7% |
-| **Điểm tốt nhất** | 14,600 | 14,600 | **✅ Giống nhau** |
-| **Tốc độ tổng thể** | 1× (baseline) | **20.28× nhanh hơn** | **1,928% faster** |
+| Chỉ số | Minimax Standard | Alpha-Beta Pruning | Cải thiện |
+|--------|-----------------|-------------------|-----------|
+| Số nodes đánh giá | 328,886 nodes | 13,841 nodes | Giảm 95.79% |
+| Số nhánh bị cắt | 0 | 4,914 | N/A |
+| Số combos bỏ qua | 0 | 37,209 | N/A |
+| Tỷ lệ pruning | 0% | 72.89% | N/A |
+| Thời gian thực thi | 872 ms | 43 ms | Giảm 95.07% |
+| Tốc độ xử lý | 377,162 nodes/giây | 321,883 nodes/giây | Chậm hơn 14.7% |
+| Điểm tốt nhất | 14,600 | 14,600 | Giống nhau |
 
----
+### 2.2. Nhận xét
 
-## 📈 2. PHÂN TÍCH CHI TIẾT
+Từ kết quả trên có thể thấy:
 
-### 2.1. Số nodes đánh giá
+**Alpha-Beta Pruning nhanh hơn Minimax Standard 20.28 lần** (872ms xuống còn 43ms). Đây là cải thiện rất lớn, từ gần 1 giây xuống còn chưa đến 0.05 giây.
 
-**Định nghĩa:** Số lần hàm minimax được gọi (số nodes trong game tree được duyệt)
+**Giảm 95.79% số nodes cần duyệt**, chỉ phải duyệt 13,841 nodes thay vì 328,886 nodes. Điều này cho thấy Alpha-Beta đã loại bỏ được hầu hết các nhánh không cần thiết.
 
-- **Minimax Standard:** 328,886 nodes
-- **Alpha-Beta Pruning:** 13,841 nodes
-- **Giảm:** 315,045 nodes (95.79%)
+**Tỷ lệ pruning đạt 72.89%**, có nghĩa là gần 3/4 công việc đã được bỏ qua nhờ cơ chế cắt nhánh. Cụ thể thuật toán đã thực hiện 4,914 lần cắt nhánh, tổng cộng bỏ qua 37,209 combos không cần tính toán.
 
-**Ý nghĩa:** Alpha-Beta chỉ cần duyệt **4.21%** số nodes so với Minimax Standard!
+**Kết quả hoàn toàn giống nhau** (cùng cho điểm 14,600), chứng tỏ Alpha-Beta không làm giảm độ chính xác mà chỉ tối ưu tốc độ.
 
-**Giải thích:** Với depth = 8 (rất sâu), game tree có hàng trăm nghìn nodes. Alpha-Beta thông minh loại bỏ 95.79% nodes không cần thiết.
+**Tốc độ xử lý mỗi node của Alpha-Beta chậm hơn một chút** (321,883 vs 377,162 nodes/giây, chênh lệch 14.7%) do phải kiểm tra điều kiện alpha-beta. Tuy nhiên vì số nodes cần xử lý giảm mạnh nên tổng thời gian vẫn nhanh hơn rất nhiều.
 
 ---
 
-### 2.2. Pruning (Cắt nhánh)
+## 3. Phân tích chi tiết
 
-**Alpha-Beta Pruning:**
-- **Số nhánh bị cắt:** 4,914 nhánh (số lần thuật toán quyết định dừng duyệt)
-- **Số combos bị bỏ qua:** 37,209 combos (tổng số combos không cần xét)
-- **Tỷ lệ pruning:** 72.89% (phần trăm công việc được bỏ qua)
+### 3.1. Số nodes đánh giá
 
-**Công thức tỷ lệ pruning:**
+Số nodes đánh giá là số lần hàm minimax được gọi, tương đương với số nodes trong game tree được duyệt qua.
+
+- Minimax Standard phải duyệt hết toàn bộ 328,886 nodes
+- Alpha-Beta Pruning chỉ cần duyệt 13,841 nodes (4.21% so với Minimax)
+- Tiết kiệm được 315,045 nodes
+
+Ở depth 8, game tree có thể có hàng trăm nghìn hoặc cả triệu nodes tùy vào branching factor. Với branching factor trung bình khoảng 15, số nodes lý thuyết có thể lên tới 15^8 ≈ 2.5 triệu nodes. Minimax phải duyệt toàn bộ trong khi Alpha-Beta chỉ cần duyệt một phần rất nhỏ.
+
+### 3.2. Cơ chế cắt nhánh (Pruning)
+
+Alpha-Beta sử dụng hai giá trị alpha và beta để theo dõi khoảng giá trị tốt nhất hiện tại:
+- **Alpha**: Giá trị tốt nhất mà Max player có thể đảm bảo được
+- **Beta**: Giá trị tốt nhất mà Min player có thể đảm bảo được
+
+Khi `alpha >= beta`, có nghĩa là nhánh hiện tại không thể cho ra kết quả tốt hơn những gì đã tìm được, do đó có thể dừng duyệt ngay.
+
+**Trong thí nghiệm:**
+- Có 4,914 lần thực hiện cắt nhánh (break khi alpha >= beta)
+- Mỗi lần cắt trung bình bỏ qua khoảng 7.6 combos (37,209 / 4,914)
+- Tổng cộng 37,209 combos không cần xét
+
+**Tỷ lệ pruning:**
 ```
-Tỷ lệ = (Combos bỏ qua) / (Nodes đánh giá + Combos bỏ qua) × 100%
-      = 37,209 / (13,841 + 37,209) × 100%
-      = 72.89%
-```
-
-**Ý nghĩa:**
-- Alpha-Beta thực hiện **4,914 lần cắt nhánh** (pruning)
-- Mỗi lần cắt tiết kiệm trung bình **~7.6 combos** (37,209 / 4,914)
-- Tổng cộng tiết kiệm được **72.89%** công việc!
-
----
-
-### 2.3. Thời gian thực thi
-
-- **Minimax Standard:** 872 ms (0.872 giây)
-- **Alpha-Beta Pruning:** 43 ms (0.043 giây)
-- **Nhanh hơn:** **20.28 lần**
-
-**Ý nghĩa:**
-- Alpha-Beta hoàn thành trong **4.93%** thời gian của Minimax!
-- Với depth = 8, Minimax gần 1 giây → Alpha-Beta chỉ 43ms
-- Nếu tăng depth lên 10, Minimax có thể mất vài chục giây, Alpha-Beta vẫn dưới 1 giây!
-
-**So sánh thực tế:**
-- Depth 8 với Minimax: **Không thể dùng trong game real-time** (872ms quá chậm)
-- Depth 8 với Alpha-Beta: **Hoàn toàn khả thi** (43ms chấp nhận được)
-
----
-
-### 2.4. Tốc độ xử lý (nodes/giây)
-
-- **Minimax Standard:** 377,162 nodes/giây
-- **Alpha-Beta Pruning:** 321,883 nodes/giây
-- **Chênh lệch:** -14.7%
-
-**Giải thích:**
-- Alpha-Beta có tốc độ xử lý **THẤP HƠN MỘT CHÚT** (do overhead của việc check alpha/beta)
-- **NHƯNG** Alpha-Beta cần xử lý **ÍT NODES HƠN RẤT NHIỀU** (13,841 vs 328,886)
-- → **Tổng thời gian vẫn nhanh hơn 20.28 lần!**
-
-**Tương tự:**
-- Một người chạy **chậm hơn** nhưng chạy **đường tắt**
-- Một người chạy **nhanh hơn** nhưng phải chạy **vòng dài**
-- → Người chạy đường tắt vẫn về đích trước!
-
----
-
-### 2.5. Độ chính xác
-
-**Điểm tốt nhất:**
-- **Minimax Standard:** 14,600
-- **Alpha-Beta Pruning:** 14,600
-- **Kết luận:** ✅ **GIỐNG NHAU HOÀN TOÀN**
-
-**Ý nghĩa:**
-- Alpha-Beta cho kết quả **CHÍNH XÁC 100%** như Minimax
-- Không có sự đánh đổi giữa tốc độ và độ chính xác
-- Đảm bảo AI luôn chọn nước đi tối ưu!
-
----
-
-## 📋 3. SO SÁNH LÝ THUYẾT
-
-| **Tiêu chí**                           | **Minimax Standard**     | **Alpha-Beta Pruning**       |
-|----------------------------------------|--------------------------|------------------------------|
-| **Độ phức tạp thời gian (worst case)** | O(b^d)                   | O(b^d)                       |
-| **Độ phức tạp thời gian (best case)**  | O(b^d)                   | O(b^(d/2))                   |
-| **Độ phức tạp thời gian (average)**    | O(b^d)                   | O(b^(3d/4))                  |
-| **Độ phức tạp không gian**             | O(d)                     | O(d)                         |
-| **Cơ chế pruning**                     | ❌ Không có              | ✅ Cắt nhánh với alpha-beta |
-| **Duyệt toàn bộ game tree**            | ✅ Có (bắt buộc)         | ❌ Không (chỉ duyệt phần cần thiết) |
-| **Kết quả**                            | Chính xác                | Chính xác (giống Minimax)    |
-| **Tốc độ**                             | Chậm, tăng theo hàm mũ   | Nhanh hơn nhiều              |
-| **Scalability**                        | Kém (depth > 6 rất chậm) | Tốt (có thể depth 8-10)      |
-| **Ứng dụng**                           | Học thuật, game đơn giản | Game phức tạp, real-time AI  |
-
-**Chú thích:**
-- `b`: Branching factor (số nhánh con mỗi node)
-- `d`: Depth (độ sâu tìm kiếm)
-
-**Ví dụ với game này:**
-- Branching factor: ~10-20 combos/node (tùy vào action points)
-- Depth: 8
-- Minimax nodes: b^d ≈ 15^8 ≈ 2.5 triệu nodes (nếu b=15)
-- Alpha-Beta nodes: b^(3d/4) ≈ 15^6 ≈ 11,000 nodes (giảm 99.5%!)
-
----
-
-## 🎯 4. KẾT LUẬN
-
-### 4.1. Ưu điểm của Alpha-Beta Pruning
-
-✅ **Giảm 95.79% số nodes cần đánh giá** (315,045 nodes tiết kiệm)
-✅ **Nhanh gấp 20.28 lần so với Minimax Standard** (872ms → 43ms)
-✅ **Tiết kiệm 72.89% công việc nhờ pruning** (37,209 combos bỏ qua)
-✅ **Kết quả chính xác 100%** (điểm 14,600 giống Minimax)
-✅ **Cho phép tìm kiếm sâu hơn trong cùng thời gian** (depth 8 vẫn nhanh)
-✅ **Scalable cho game phức tạp** (có thể tăng depth lên 10-12)
-
-### 4.2. Nhược điểm của Alpha-Beta Pruning
-
-⚠️ **Overhead kiểm tra alpha/beta** (tốc độ xử lý từng node chậm hơn 14.7%)
-⚠️ **Phức tạp hơn trong implementation** (cần quản lý alpha/beta bounds)
-⚠️ **Hiệu quả phụ thuộc vào thứ tự duyệt** (move ordering tốt → pruning nhiều hơn)
-
-### 4.3. Tổng kết
-
-**Alpha-Beta Pruning vượt trội hoàn toàn so với Minimax Standard:**
-
-|      Aspect     |  Improvement  |
-|-----------------|---------------|
-| Nodes reduction |    95.79% ↓   |
-| Speed increase  | 20.28× faster |
-| Time reduction  |    95.07% ↓   |
-|     Accuracy    |   100% same   |
-
-**→ Alpha-Beta là lựa chọn DUY NHẤT khả thi cho game AI với depth lớn!** 🏆
-
-**Minh chứng:**
-- Depth 8 với Minimax: **872ms** (không thể dùng real-time)
-- Depth 8 với Alpha-Beta: **43ms** (hoàn toàn khả thi)
-- Nếu depth 10: Minimax có thể **>10 giây**, Alpha-Beta vẫn **<500ms**
-
----
-
-## 📊 5. BIỂU ĐỒ SO SÁNH
-
-### 5.1. So sánh số nodes
-
-```
-Minimax Standard:  ████████████████████████████████████████ 328,886 nodes (100%)
-Alpha-Beta Pruning: ██ 13,841 nodes (4.21%)
-
-→ Alpha-Beta giảm 95.79%
+Tổng combos có thể: 13,841 (đã xét) + 37,209 (bỏ qua) = 51,050
+Tỷ lệ pruning: 37,209 / 51,050 = 72.89%
 ```
 
-### 5.2. So sánh thời gian
+Đây là tỷ lệ khá cao, chứng tỏ thuật toán hoạt động hiệu quả.
 
-```
-Minimax Standard:  ████████████████████████████████████████ 872 ms (100%)
-Alpha-Beta Pruning: ██ 43 ms (4.93%)
+### 3.3. Thời gian thực thi
 
-→ Alpha-Beta nhanh gấp 20.28 lần
-```
+Minimax Standard mất 872ms trong khi Alpha-Beta chỉ mất 43ms. Với depth 8 thì Minimax đã khá chậm (gần 1 giây), không phù hợp cho game cần phản hồi nhanh. 
 
-### 5.3. So sánh tốc độ tổng thể
+Nếu tăng depth lên 10 hoặc 12, Minimax có thể mất hàng chục giây thậm chí vài phút, trong khi Alpha-Beta vẫn giữ được thời gian ở mức chấp nhận được (dưới 1 giây).
 
-```
-Depth 4:  Minimax 86ms    vs Alpha-Beta 10ms   → 8.6× faster
-Depth 8:  Minimax 872ms   vs Alpha-Beta 43ms   → 20.28× faster
-Depth 10: Minimax ~15,000ms vs Alpha-Beta ~500ms → ~30× faster (ước tính)
-```
+### 3.4. Độ chính xác
 
-**Kết luận:** Depth càng tăng, Alpha-Beta càng vượt trội!
+Cả hai thuật toán đều trả về điểm 14,600. Điều này xác nhận rằng Alpha-Beta không làm mất đi tính chính xác. 
+
+Lý do là Alpha-Beta chỉ loại bỏ những nhánh **chắc chắn** không dẫn đến kết quả tốt hơn, chứ không phải ước lượng hay bỏ qua ngẫu nhiên. Do đó kết quả cuối cùng vẫn giống Minimax Standard.
 
 ---
 
-## 📸 6. LOGS THỰC TẾ (Depth = 8)
+## 4. So sánh về mặt lý thuyết
 
-### 6.1. Alpha-Beta Pruning
+| Tiêu chí | Minimax Standard | Alpha-Beta Pruning |
+|----------|-----------------|-------------------|
+| Độ phức tạp worst-case | O(b^d) | O(b^d) |
+| Độ phức tạp best-case | O(b^d) | O(b^(d/2)) |
+| Độ phức tạp trung bình | O(b^d) | O(b^(3d/4)) |
+| Độ phức tạp không gian | O(d) | O(d) |
+| Duyệt toàn bộ cây | Có | Không |
+| Kết quả | Chính xác | Chính xác |
 
+Với b là branching factor và d là depth, ta thấy:
+- Worst-case của Alpha-Beta vẫn là O(b^d) như Minimax (khi không cắt được nhánh nào)
+- Best-case của Alpha-Beta là O(b^(d/2)), cải thiện đáng kể so với O(b^d)
+- Trung bình Alpha-Beta đạt O(b^(3d/4)), vẫn tốt hơn nhiều so với O(b^d)
+
+Độ phức tạp không gian của cả hai đều là O(d) vì chỉ cần lưu trữ đường đi từ root đến node hiện tại.
+
+---
+
+## 5. Logs thực tế từ chương trình
+
+### Alpha-Beta Pruning:
 ```
 ================================================================================
 THỐNG KÊ MINIMAX - ALPHA-BETA PRUNING
@@ -221,7 +128,6 @@ THỐNG KÊ MINIMAX - ALPHA-BETA PRUNING
 │
 ┌─ Thời gian:
 │  • Thời gian thực thi: 43 ms
-│  • Thời gian thực thi: 0.043 giây
 │  • Tốc độ: 321,883 nodes/giây
 │
 ┌─ Kết quả:
@@ -230,8 +136,7 @@ THỐNG KÊ MINIMAX - ALPHA-BETA PRUNING
 ================================================================================
 ```
 
-### 6.2. Minimax Standard
-
+### Minimax Standard:
 ```
 ================================================================================
 THỐNG KÊ MINIMAX - MINIMAX STANDARD (KHÔNG PRUNING)
@@ -247,7 +152,6 @@ THỐNG KÊ MINIMAX - MINIMAX STANDARD (KHÔNG PRUNING)
 │
 ┌─ Thời gian:
 │  • Thời gian thực thi: 872 ms
-│  • Thời gian thực thi: 0.872 giây
 │  • Tốc độ: 377,162 nodes/giây
 │
 ┌─ Kết quả:
@@ -256,8 +160,7 @@ THỐNG KÊ MINIMAX - MINIMAX STANDARD (KHÔNG PRUNING)
 ================================================================================
 ```
 
-### 6.3. So sánh
-
+### So sánh:
 ```
 ================================================================================
 SO SÁNH HAI THUẬT TOÁN
@@ -279,27 +182,12 @@ SO SÁNH HAI THUẬT TOÁN
 
 ---
 
-## 🔬 7. PHƯƠNG PHÁP THỬ NGHIỆM
+## 6. Cách đo đạc và thu thập số liệu
 
-### 7.1. Môi trường
-
-- **Java Version:** Java 17+
-- **Framework:** Spring Boot
-- **Build Tool:** Maven
-- **IDE:** Vscode và IntelliJ Idea
-
-### 7.2. Điều kiện test
-
-- **Depth:** 8 (độ sâu tìm kiếm)
-- **Game state:** Giống nhau cho cả 2 thuật toán (để đảm bảo công bằng)
-- **Map:** 20×20 grid với obstacles ngẫu nhiên
-- **Initial alpha/beta:** -∞ và +∞ (Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY)
-- **Starting positions:** Player (5,5), Agent (14,14)
-
-### 7.3. Phương pháp đo
+Để đảm bảo kết quả chính xác, em đã implement một class `MinimaxStatistics` để theo dõi các chỉ số:
 
 ```java
-// Tạo statistics tracker
+// Khởi tạo
 MinimaxStatistics stats = new MinimaxStatistics(AlgorithmType.ALPHA_BETA_PRUNING, depth);
 currentStats = stats;
 
@@ -308,100 +196,55 @@ stats.startTimer();
 double score = minimax(gameState, depth, alpha, beta, false);
 stats.stopTimer();
 
-// Đếm nodes (mỗi lần gọi hàm)
-public double minimax(...)
-{
-    currentStats.incrementNodes();  // +1 node
+// Đếm nodes (gọi mỗi khi vào hàm minimax)
+public double minimax(...) {
+    currentStats.incrementNodes();
     // ...
 }
 
-// Đếm pruning
-if(alpha >= beta)
-{
-    currentStats.incrementPruned();              // +1 nhánh bị cắt
+// Đếm pruning (khi alpha >= beta)
+if(alpha >= beta) {
+    currentStats.incrementPruned();
     int remaining = combos.size() - i - 1;
-    currentStats.incrementCombosSkipped(remaining); // +N combos bỏ qua
+    currentStats.incrementCombosSkipped(remaining);
     break;
 }
 ```
 
-### 7.4. Đảm bảo tính công bằng
-
-✅ Cả 2 thuật toán chạy trên **CÙNG game state** (deep copy)
-✅ Chạy **tuần tự** để tránh ảnh hưởng của CPU scheduling
-✅ Dùng `System.currentTimeMillis()` để đo thời gian chính xác
-✅ So sánh **điểm số cuối cùng** để đảm bảo cả 2 cho kết quả giống nhau
+**Đảm bảo công bằng:**
+- Cả hai thuật toán chạy trên cùng game state (dùng deep copy)
+- Chạy tuần tự để tránh ảnh hưởng CPU
+- Dùng `System.currentTimeMillis()` để đo thời gian
+- So sánh điểm số cuối cùng để xác nhận kết quả giống nhau
 
 ---
 
-## 📚 8. GIẢI THÍCH CHI TIẾT
+## 7. Ưu nhược điểm
 
-### 8.1. Tại sao Alpha-Beta nhanh hơn nhiều?
+### Ưu điểm của Alpha-Beta:
+- Giảm 95.79% nodes cần đánh giá
+- Nhanh hơn 20.28 lần
+- Kết quả vẫn chính xác 100%
+- Cho phép tìm kiếm sâu hơn trong cùng thời gian
+- Phù hợp cho game cần phản hồi nhanh
 
-**Ví dụ minh họa:**
+### Nhược điểm của Alpha-Beta:
+- Mỗi node xử lý chậm hơn một chút (do phải check alpha-beta)
+- Code phức tạp hơn
+- Hiệu quả phụ thuộc vào thứ tự duyệt (move ordering tốt thì pruning nhiều hơn)
 
-```
-        Root (Max)
-       /    |    \
-      A     B     C
-    / | \  ...   ...
-   1  2  3
+---
 
-Minimax Standard:
-- Duyệt A: tính 1, 2, 3 → max = 3
-- Duyệt B: tính 4, 5, 6 → max = 6
-- Duyệt C: tính 7, 8, 9 → max = 9
-→ Phải duyệt TẤT CẢ (9 nodes)
+## 8. Kết luận
 
-Alpha-Beta:
-- Duyệt A: tính 1, 2, 3 → max = 3, alpha = 3
-- Duyệt B: tính 4 → 4 > alpha → alpha = 4
-           tính 5 → 5 > alpha → alpha = 5
-           tính 6 → 6 > alpha → alpha = 6
-- Duyệt C: tính 7 → 7 > alpha → alpha = 7
-           tính 8 → 8 > alpha → alpha = 8
-           NHƯNG nếu có beta = 7 từ parent → 8 >= 7 → BREAK!
-           → Bỏ qua node 9
-→ Chỉ duyệt 8 nodes (tiết kiệm 11%)
-```
+Qua thí nghiệm trên có thể thấy Alpha-Beta Pruning vượt trội hơn hẳn Minimax Standard về mặt hiệu suất. Với cùng một game state, Alpha-Beta nhanh hơn hơn 20 lần trong khi vẫn cho ra kết quả chính xác.
 
-Với depth 8 và branching factor ~15:
-- Minimax: phải duyệt 15^8 ≈ 2.5 triệu nodes
-- Alpha-Beta: chỉ duyệt ~13,841 nodes (giảm 99.5%!)
+Ở depth 8, Minimax mất 872ms - khá chậm cho một game cần phản hồi nhanh. Trong khi đó Alpha-Beta chỉ mất 43ms, hoàn toàn chấp nhận được. Nếu muốn tăng độ khó (tăng depth), Alpha-Beta vẫn duy trì được hiệu suất tốt trong khi Minimax có thể trở nên quá chậm.
 
-### 8.2. Tại sao kết quả vẫn chính xác?
+Do đó, đối với các ứng dụng game AI thực tế, Alpha-Beta Pruning là lựa chọn tốt hơn nhiều so với Minimax Standard.
 
-**Alpha-Beta chỉ cắt những nhánh "không cần thiết":**
+---
 
-- Nếu đã biết nhánh A cho điểm ≤ 5
-- Và nhánh B đang xét có điểm ≥ 6
-- → Không cần xét tiếp nhánh B (vì sẽ không chọn)
-- → **Cắt bỏ an toàn** mà không ảnh hưởng kết quả!
-
-**Đảm bảo:**
-- Cả 2 thuật toán **LUÔN** cho điểm giống nhau (14,600)
-- Alpha-Beta **KHÔNG** đánh đổi độ chính xác lấy tốc độ
-- Alpha-Beta chỉ **thông minh hơn** trong cách duyệt
-
-### 8.3. Tại sao tỷ lệ pruning chỉ 72.89%?
-
-**Không phải 95.79%?**
-
-- **95.79%** là tỷ lệ **NODES** giảm (so với Minimax)
-- **72.89%** là tỷ lệ **COMBOS** bỏ qua (trong các vòng lặp)
-
-**Giải thích:**
-```
-Tổng combos có thể: 13,841 nodes + 37,209 combos skipped = 51,050
-Tỷ lệ skip: 37,209 / 51,050 = 72.89%
-```
-
-**Lưu ý:**
-- 1 node ở depth cao → nhiều nodes ở depth thấp
-- Cắt 1 nhánh sớm → tiết kiệm hàng nghìn nodes sau
-- → Nodes giảm (95.79%) > Combos skip rate (72.89%)
-
-
+**Môn học:** Nhập môn trí tuệ nhân tạo  
+**Sinh viên thực hiện:** Nguyễn Thành Phát - 23130231, Nguyễn Khoa Đăng - 23130041  
 **Ngày:** 06/01/2026
-**Sinh viên thực hiện:** Nguyễn Thành Phát - 23130231, Nguyễn Khoa Đăng - 23130041
-**Môn học:** Nhập môn trí tuệ nhân tạo
